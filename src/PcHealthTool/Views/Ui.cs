@@ -1,0 +1,60 @@
+using System.Diagnostics;
+using System.Windows;
+using PcHealthTool.Models;
+using PcHealthTool.Services;
+
+namespace PcHealthTool.Views;
+
+internal static class Ui
+{
+    public static bool Confirm(string title, string message, RiskLevel risk = RiskLevel.Low) =>
+        MessageBox.Show(message + $"{Environment.NewLine}{Environment.NewLine}Risk: {risk}. Continue?", title,
+            MessageBoxButton.YesNo, risk >= RiskLevel.Medium ? MessageBoxImage.Warning : MessageBoxImage.Question) == MessageBoxResult.Yes;
+
+    public static void Info(string message, string title = "PC Health Tool") =>
+        MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Information);
+
+    public static void Error(string message, string title = "Couldn't complete the action") =>
+        MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
+
+    /// <summary>Checks admin rights and offers to restart elevated if they're missing. Returns true when allowed to continue.</summary>
+    public static bool EnsureAdmin(string what)
+    {
+        if (AdminHelper.IsAdmin) return true;
+        var answer = MessageBox.Show($"{what} needs administrator rights.{Environment.NewLine}{Environment.NewLine}Restart PC Health Tool as administrator now?",
+            "Administrator needed", MessageBoxButton.YesNo, MessageBoxImage.Information);
+        if (answer == MessageBoxResult.Yes && AdminHelper.RestartAsAdmin()) Application.Current.Shutdown();
+        return false;
+    }
+
+    public static async Task<bool> RunAsync(Func<Task<string>> action)
+    {
+        try
+        {
+            var message = await action();
+            if (!string.IsNullOrWhiteSpace(message)) Info(message, "Done");
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Error(ex.Message);
+            return false;
+        }
+    }
+
+    public static void Open(string target)
+    {
+        try { Process.Start(new ProcessStartInfo(target) { UseShellExecute = true }); }
+        catch (Exception ex) { Error(ex.Message); }
+    }
+}
+
+/// <summary>Latest findings from each tab, used by the HTML report export.</summary>
+internal static class FindingsStore
+{
+    private static readonly Dictionary<string, List<Finding>> Latest = [];
+
+    public static void Set(string source, IEnumerable<Finding> findings) => Latest[source] = findings.ToList();
+
+    public static List<Finding> All() => Latest.Values.SelectMany(f => f).ToList();
+}

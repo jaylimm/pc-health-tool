@@ -1,0 +1,276 @@
+using PcHealthTool.Models;
+using PcHealthTool.Services;
+
+namespace PcHealthTool.Tests;
+
+public class StartupManagerTests
+{
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(new byte[] { 0x02, 0, 0, 0 }, true)]
+    [InlineData(new byte[] { 0x06, 0, 0, 0 }, true)]
+    [InlineData(new byte[] { 0x03, 0, 0, 0 }, false)]
+    [InlineData(new byte[] { 0x07, 0, 0, 0 }, false)]
+    public void IsApprovedEnabled_ReadsTaskManagerFlag(byte[]? value, bool expected) =>
+        Assert.Equal(expected, StartupManager.IsApprovedEnabled(value));
+
+    [Fact]
+    public void DisabledAndEnabledValues_RoundTrip()
+    {
+        Assert.False(StartupManager.IsApprovedEnabled(StartupManager.DisabledApprovedValue(DateTime.UtcNow)));
+        Assert.True(StartupManager.IsApprovedEnabled(StartupManager.EnabledApprovedValue()));
+    }
+
+    [Theory]
+    [InlineData("\"C:\\Program Files\\App\\app.exe\" --background", "C:\\Program Files\\App\\app.exe")]
+    [InlineData("C:\\Program Files\\App\\app.exe -k netsvcs", "C:\\Program Files\\App\\app.exe")]
+    [InlineData("C:\\Tools\\run.cmd /quiet", "C:\\Tools\\run.cmd")]
+    [InlineData("", "")]
+    public void ExtractExePath_HandlesQuotesAndArguments(string command, string expected) =>
+        Assert.Equal(expected, StartupManager.ExtractExePath(command));
+}
+
+public class ProcessTests
+{
+    [Fact]
+    public void CpuPercent_NormalizesByCoreCount() =>
+        Assert.Equal(25, ProcessMonitor.CpuPercent(TimeSpan.FromSeconds(1).Ticks, TimeSpan.FromSeconds(1), 4), 3);
+
+    [Fact]
+    public void CpuPercent_IsZeroForFirstSampleAndClampedAt100()
+    {
+        Assert.Equal(0, ProcessMonitor.CpuPercent(1000, TimeSpan.Zero, 4));
+        Assert.Equal(100, ProcessMonitor.CpuPercent(TimeSpan.FromSeconds(10).Ticks, TimeSpan.FromSeconds(1), 1));
+    }
+
+    [Theory]
+    [InlineData("csrss", true)]
+    [InlineData("LSASS", true)]
+    [InlineData("MsMpEng", true)]
+    [InlineData("Codex", false)]
+    [InlineData("chrome", false)]
+    public void ProtectedProcesses_BlockCriticalOnly(string name, bool isProtected) =>
+        Assert.Equal(isProtected, ProtectedProcesses.Reason(name) is not null);
+
+    [Fact]
+    public void EndGroup_RefusesProtectedProcess()
+    {
+        var (ended, errors) = ProcessMonitor.EndGroup("csrss", [12345]);
+        Assert.Equal(0, ended);
+        Assert.Single(errors);
+    }
+}
+
+public class NetworkTests
+{
+    [Theory]
+    [InlineData("Energy-Efficient Ethernet", true)]
+    [InlineData("Green Ethernet", true)]
+    [InlineData("Advanced EEE", true)]
+    [InlineData("Gigabit Lite", true)]
+    [InlineData("Wake on Magic Packet", false)]
+    [InlineData("Speed & Duplex", false)]
+    public void IsPowerSavingSetting_MatchesKnownNames(string displayName, bool expected) =>
+        Assert.Equal(expected, NetworkDiagnostics.IsPowerSavingSetting(displayName));
+
+    [Fact]
+    public void FindOffValue_PicksDisabledEntry()
+    {
+        var (value, display) = NetworkDiagnostics.FindOffValue(["Enabled", "Disabled"], ["1", "0"]);
+        Assert.Equal("0", value);
+        Assert.Equal("Disabled", display);
+        Assert.Null(NetworkDiagnostics.FindOffValue(["Auto", "1 Gbps"], ["0", "6"]).value);
+    }
+
+    [Theory]
+    [InlineData("Hyper-V Virtual Ethernet Adapter", true)]
+    [InlineData("Realtek PCIe GbE Family Controller", false)]
+    [InlineData("Intel(R) Ethernet Connection (16) I219-LM", false)]
+    public void LooksVirtual_ExcludesVirtualAdapters(string description, bool expected) =>
+        Assert.Equal(expected, NetworkDiagnostics.LooksVirtual(description));
+
+    private static PingStats Stats(int sent, int lost, long rtt)
+    {
+        var s = new PingStats();
+        for (int i = 0; i < sent; i++) s.Add(i < lost ? null : rtt);
+        return s;
+    }
+
+    [Fact]
+    public void Verdict_BlamesLocalLinkWhenRouterLosesPackets() =>
+        Assert.StartsWith("LOCAL problem", ConnectionQualityTester.Verdict(Stats(60, 5, 1), Stats(60, 5, 20)));
+
+    [Fact]
+    public void Verdict_BlamesProviderWhenOnlyInternetLosesPackets() =>
+        Assert.Contains("beyond the router", ConnectionQualityTester.Verdict(Stats(60, 0, 1), Stats(60, 6, 20)));
+
+    [Fact]
+    public void Verdict_HealthyWhenNoLoss() =>
+        Assert.StartsWith("Healthy", ConnectionQualityTester.Verdict(Stats(60, 0, 1), Stats(60, 0, 20)));
+
+    [Fact]
+    public void PingStats_ComputesLossAndJitter()
+    {
+        var s = new PingStats();
+        s.Add(10); s.Add(30); s.Add(null); s.Add(20);
+        Assert.Equal(25, s.LossPercent);
+        Assert.Equal(15, s.JitterMs);
+        Assert.Equal(30, s.MaxMs);
+    }
+}
+
+public class DriverAndLogTests
+{
+    private static readonly DateTime Now = new(2026, 12, 10);
+
+    [Fact]
+    public void ClassifyAge_FlagsOldThirdPartyDriversOnly()
+    {
+        Assert.Equal("Old (important device)", DriverScanner.ClassifyAge(new DateTime(2020, 1, 1), "Realtek", keyDevice: true, Now));
+        Assert.Equal("Old", DriverScanner.ClassifyAge(new DateTime(2020, 1, 1), "Realtek", keyDevice: false, Now));
+        Assert.Equal("", DriverScanner.ClassifyAge(new DateTime(2006, 6, 21), "Microsoft", keyDevice: true, Now));
+        Assert.Equal("", DriverScanner.ClassifyAge(new DateTime(1968, 7, 18), "INTEL", keyDevice: true, Now));
+        Assert.Equal("", DriverScanner.ClassifyAge(new DateTime(2025, 1, 1), "Intel", keyDevice: true, Now));
+    }
+
+    [Fact]
+    public void ParseCsvLine_HandlesQuotedCommasAndQuotes() =>
+        Assert.Equal(["2026-12-10 10:00:00", "Ethernet", "No link (Down)", "was: \"Connected\", on battery"],
+            EthernetDropLogger.ParseCsvLine("2026-12-10 10:00:00,Ethernet,No link (Down),\"was: \"\"Connected\"\", on battery\""));
+
+    [Fact]
+    public void ReportExporter_EncodesHtml()
+    {
+        var html = ReportExporter.BuildHtml([new Finding { Category = "Test", Title = "<script>x</script>" }], Now);
+        Assert.DoesNotContain("<script>x</script>", html);
+        Assert.Contains("&lt;script&gt;", html);
+    }
+}
+
+public class ListFilterTests
+{
+    private static ProcessGroup Proc(string name, double cpu = 0) => new() { Name = name, CpuPercent = cpu };
+
+    private static StartupItem Item(StartupSource source, bool enabled, string name = "App") =>
+        new() { Source = source, Name = name, Enabled = enabled };
+
+    [Theory]
+    [InlineData(ProcessSort.CpuHighToLow, "CpuPercent", System.ComponentModel.ListSortDirection.Descending)]
+    [InlineData(ProcessSort.CpuLowToHigh, "CpuPercent", System.ComponentModel.ListSortDirection.Ascending)]
+    [InlineData(ProcessSort.MemoryHighToLow, "MemoryMb", System.ComponentModel.ListSortDirection.Descending)]
+    [InlineData(ProcessSort.MemoryLowToHigh, "MemoryMb", System.ComponentModel.ListSortDirection.Ascending)]
+    [InlineData(ProcessSort.NameZToA, "Name", System.ComponentModel.ListSortDirection.Descending)]
+    public void ProcessSort_PrimaryKeyAndDirection(ProcessSort sort, string property, System.ComponentModel.ListSortDirection direction)
+    {
+        var first = ListFilters.ProcessSortDescriptions(sort)[0];
+        Assert.Equal(property, first.PropertyName);
+        Assert.Equal(direction, first.Direction);
+    }
+
+    [Fact]
+    public void ProcessShow_FiltersByProtectionQuietListAndCpu()
+    {
+        string[] quiet = ["copilot"];
+        Assert.False(ListFilters.ProcessMatches(Proc("csrss"), ProcessShow.CanEnd, "", quiet));
+        Assert.True(ListFilters.ProcessMatches(Proc("csrss"), ProcessShow.Protected, "", quiet));
+        Assert.True(ListFilters.ProcessMatches(Proc("Copilot"), ProcessShow.QuietList, "", quiet));
+        Assert.False(ListFilters.ProcessMatches(Proc("chrome"), ProcessShow.QuietList, "", quiet));
+        Assert.False(ListFilters.ProcessMatches(Proc("chrome", 0.2), ProcessShow.UsingCpu, "", quiet));
+        Assert.True(ListFilters.ProcessMatches(Proc("chrome", 3), ProcessShow.UsingCpu, "CHR", quiet));
+        Assert.False(ListFilters.ProcessMatches(Proc("chrome", 3), ProcessShow.All, "teams", quiet));
+    }
+
+    [Fact]
+    public void StartupMatches_CombinesTypeAndStatus()
+    {
+        var task = Item(StartupSource.ScheduledTask, enabled: false);
+        Assert.True(ListFilters.StartupMatches(task, StartupSource.ScheduledTask, StatusFilter.Disabled, ""));
+        Assert.False(ListFilters.StartupMatches(task, StartupSource.ScheduledTask, StatusFilter.Enabled, ""));
+        Assert.False(ListFilters.StartupMatches(task, StartupSource.Service, StatusFilter.All, ""));
+        Assert.True(ListFilters.StartupMatches(task, null, StatusFilter.All, "app"));
+    }
+
+    [Fact]
+    public void FilterDrivers_ShowClassAndDateSortWithUndatedAndPlaceholderLast()
+    {
+        DriverInfo[] drivers =
+        [
+            new() { DeviceName = "Old NIC", DeviceClass = "NET", Date = new DateTime(2018, 1, 1), Flag = "Old", IsKeyDevice = true },
+            new() { DeviceName = "New NIC", DeviceClass = "Net", Date = new DateTime(2025, 1, 1), IsKeyDevice = true },
+            new() { DeviceName = "Mouse", DeviceClass = "MOUSE", Date = null },
+            new() { DeviceName = "Keyboard", DeviceClass = "KEYBOARD", Date = new DateTime(2020, 1, 1) },
+            new() { DeviceName = "Inbox", DeviceClass = "USB", Date = new DateTime(2006, 6, 21) },
+        ];
+
+        Assert.Equal(["Old NIC"], ListFilters.FilterDrivers(drivers, DriverShow.FlaggedOnly, null, "", DriverSort.OldestFirst).Select(d => d.DeviceName));
+        Assert.Equal(["New NIC", "Old NIC"], ListFilters.FilterDrivers(drivers, DriverShow.All, "net", "", DriverSort.NewestFirst).Select(d => d.DeviceName));
+        Assert.Equal(["Old NIC", "Keyboard", "New NIC"], ListFilters.FilterDrivers(drivers, DriverShow.All, null, "", DriverSort.OldestFirst).Take(3).Select(d => d.DeviceName));
+        Assert.Equal(["New NIC", "Keyboard", "Old NIC"], ListFilters.FilterDrivers(drivers, DriverShow.All, null, "", DriverSort.NewestFirst).Take(3).Select(d => d.DeviceName));
+    }
+
+    [Fact]
+    public void HistoryMatches_ByUndoState()
+    {
+        var undoable = new ActionLogEntry { Description = "Disabled Teams", UndoData = new() { ["k"] = "v" } };
+        var undone = new ActionLogEntry { Description = "Disabled Zoom", UndoData = new() { ["k"] = "v" }, Undone = true };
+        var ended = new ActionLogEntry { Description = "Ended Codex" };
+
+        Assert.True(ListFilters.HistoryMatches(undoable, HistoryShow.CanUndo, ""));
+        Assert.False(ListFilters.HistoryMatches(undone, HistoryShow.CanUndo, ""));
+        Assert.True(ListFilters.HistoryMatches(undone, HistoryShow.Undone, "zoom"));
+        Assert.True(ListFilters.HistoryMatches(ended, HistoryShow.CannotUndo, ""));
+        Assert.False(ListFilters.HistoryMatches(undone, HistoryShow.CannotUndo, ""));
+    }
+
+    [Fact]
+    public void FilterFindings_NullSeverityMeansAll()
+    {
+        Finding[] findings = [new() { Category = "A", Title = "x", Severity = Severity.Warning }, new() { Category = "A", Title = "y", Severity = Severity.Ok }];
+        Assert.Equal(2, ListFilters.FilterFindings(findings, null).Count());
+        Assert.Equal("x", Assert.Single(ListFilters.FilterFindings(findings, Severity.Warning)).Title);
+    }
+}
+
+public class SafetyAdvisorTests
+{
+    [Theory]
+    [InlineData("csrss", "", "", SafetyLevel.Locked)]
+    [InlineData("MsMpEng", "", "", SafetyLevel.Locked)]
+    [InlineData("it-agent", "it-agent · Proofpoint", "C:\\Program Files\\x.exe", SafetyLevel.Avoid)]
+    [InlineData("explorer", "Windows Explorer", "C:\\Windows\\explorer.exe", SafetyLevel.Caution)]
+    [InlineData("PanGPA", "GlobalProtect · Palo Alto Networks", "C:\\Program Files\\x.exe", SafetyLevel.Caution)]
+    [InlineData("RtkAudUService64", "Realtek Audio Universal Service · Realtek", "C:\\Program Files\\x.exe", SafetyLevel.Caution)]
+    [InlineData("chrome", "Google Chrome · Google LLC", "C:\\Program Files\\Google\\chrome.exe", SafetyLevel.Safe)]
+    [InlineData("idea64", "IntelliJ IDEA · JetBrains", "C:\\Program Files\\idea64.exe", SafetyLevel.Safe)]
+    public void ForProcess_LabelsByKind(string name, string description, string path, SafetyLevel expected) =>
+        Assert.Equal(expected, SafetyAdvisor.ForProcess(name, description, path, ProtectedProcesses.Reason(name)).Level);
+
+    [Fact]
+    public void ForProcess_WindowsFolderIsCaution()
+    {
+        var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "System32", "someapp.exe");
+        Assert.Equal(SafetyLevel.Caution, SafetyAdvisor.ForProcess("someapp", "", path, null).Level);
+    }
+
+    [Theory]
+    [InlineData(StartupSource.Registry, "Spotify", "Spotify AB", false, false, SafetyLevel.Safe)]
+    [InlineData(StartupSource.Registry, "SecurityHealth", "Microsoft Corporation", true, false, SafetyLevel.Avoid)]
+    [InlineData(StartupSource.Registry, "GlobalProtect", "Palo Alto Networks", false, false, SafetyLevel.Caution)]
+    [InlineData(StartupSource.ScheduledTask, "GoogleUpdateTaskMachineUA", "Google LLC", false, false, SafetyLevel.Caution)]
+    [InlineData(StartupSource.ScheduledTask, "Scheduled Start", "Microsoft Corporation", true, false, SafetyLevel.Avoid)]
+    [InlineData(StartupSource.Service, "Some Service", "Vendor", false, false, SafetyLevel.Caution)]
+    [InlineData(StartupSource.Service, "Windows Update", "Microsoft Corporation", true, true, SafetyLevel.Locked)]
+    public void ForStartupItem_LabelsByKind(StartupSource source, string name, string publisher, bool isMicrosoft, bool isLocked, SafetyLevel expected)
+    {
+        var item = new StartupItem { Source = source, Name = name, Publisher = publisher, IsMicrosoft = isMicrosoft, IsLocked = isLocked };
+        Assert.Equal(expected, SafetyAdvisor.ForStartupItem(item).Level);
+    }
+
+    [Fact]
+    public void SafetyFilter_MatchesLevel()
+    {
+        var item = new StartupItem { Source = StartupSource.Registry, Name = "Spotify", Publisher = "Spotify AB", Enabled = true };
+        Assert.True(ListFilters.StartupMatches(item, null, StatusFilter.All, "", SafetyLevel.Safe));
+        Assert.False(ListFilters.StartupMatches(item, null, StatusFilter.All, "", SafetyLevel.Avoid));
+    }
+}

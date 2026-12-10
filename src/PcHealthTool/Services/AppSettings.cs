@@ -1,0 +1,45 @@
+using System.Text.Json;
+
+namespace PcHealthTool.Services;
+
+public static class AppPaths
+{
+    public static string DataDir { get; } = CreateDataDir();
+    public static string SettingsFile => Path.Combine(DataDir, "settings.json");
+    public static string ActionLogFile => Path.Combine(DataDir, "actions.json");
+    public static string EthernetLogFile => Path.Combine(DataDir, "ethernet-log.csv");
+
+    private static string CreateDataDir()
+    {
+        var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PcHealthTool");
+        Directory.CreateDirectory(dir);
+        return dir;
+    }
+}
+
+public sealed class AppSettings
+{
+    public List<string> QuietModeProcesses { get; set; } = [];
+    public bool DropLoggerEnabled { get; set; }
+    public bool AutoReEnableAdapter { get; set; }
+
+    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+
+    public static AppSettings Current { get; } = Load();
+
+    private static AppSettings Load()
+    {
+        try
+        {
+            if (File.Exists(AppPaths.SettingsFile))
+                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(AppPaths.SettingsFile)) ?? new();
+        }
+        catch
+        {
+            // Corrupt settings fall back to defaults.
+        }
+        return new();
+    }
+
+    public void Save() => File.WriteAllText(AppPaths.SettingsFile, JsonSerializer.Serialize(this, JsonOptions));
+}
