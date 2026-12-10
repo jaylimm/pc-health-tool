@@ -32,6 +32,14 @@ public partial class App : Application
 
         DispatcherUnhandledException += OnUnhandledException;
 
+        ThemeManager.ApplyFromSettings();
+        Resources["HoverHelp"] = AppSettings.Current.ShowHoverHelp;
+        Microsoft.Win32.SystemEvents.UserPreferenceChanged += (_, args) =>
+        {
+            if (args.Category == Microsoft.Win32.UserPreferenceCategory.General && AppSettings.Current.FollowWindowsTheme)
+                Dispatcher.BeginInvoke(ThemeManager.ApplyFromSettings);
+        };
+
         var window = new MainWindow();
         MainWindow = window;
         Tray = new TrayIcon(window);
@@ -49,9 +57,18 @@ public partial class App : Application
         base.OnExit(e);
     }
 
+    private static bool _showingError;
+
     private static void OnUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
-        MessageBox.Show(e.Exception.Message, "Something went wrong", MessageBoxButton.OK, MessageBoxImage.Warning);
         e.Handled = true;
+        try { File.AppendAllText(Path.Combine(AppPaths.DataDir, "error.log"), $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {e.Exception}{Environment.NewLine}{Environment.NewLine}"); }
+        catch { /* logging must never throw */ }
+
+        // A layout error repeats while the message box pumps messages; never stack dialogs on top of each other.
+        if (_showingError) return;
+        _showingError = true;
+        try { MessageBox.Show(e.Exception.Message, "Something went wrong", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        finally { _showingError = false; }
     }
 }

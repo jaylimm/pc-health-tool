@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using PcHealthTool.Services;
 
@@ -21,7 +21,7 @@ public partial class DriversView : UserControl
             var findings = DriverScanner.ToFindings(drivers, problems);
             Findings.Findings = findings;
             FindingsStore.Set("Drivers", findings);
-            UpdateClassList();
+            UpdateCategoryList();
             ApplyFilter();
             StatusText.Text = $"{drivers.Count} drivers · {problems.Count} device problem(s) · {drivers.Count(d => d.Flag.Length > 0)} flagged as old";
         }
@@ -35,35 +35,51 @@ public partial class DriversView : UserControl
         }
     }
 
-    private const string AllClasses = "All classes";
-    private bool _updatingClasses;
-
-    private void UpdateClassList()
+    public sealed class CategoryChip(string? category, string hint) : Models.ObservableObject
     {
-        _updatingClasses = true;
-        var previous = ClassBox.SelectedItem as string;
-        var classes = _drivers.Select(d => d.DeviceClass).Where(c => c.Length > 0)
-            .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.OrdinalIgnoreCase).ToList();
-        classes.Insert(0, AllClasses);
-        ClassBox.ItemsSource = classes;
-        ClassBox.SelectedItem = previous is not null && classes.Contains(previous) ? previous : AllClasses;
-        _updatingClasses = false;
+        private string _label = "";
+        public string? Category { get; } = category;
+        public string Hint { get; } = hint;
+        public string Label { get => _label; set => Set(ref _label, value); }
+        public override string ToString() => Label;
+    }
+
+    private List<CategoryChip> _chips = [];
+
+    private void UpdateCategoryList()
+    {
+        var present = _drivers.Select(d => d.Category).ToHashSet();
+        _chips = [new CategoryChip(null, "Drivers in every category")];
+        foreach (var (category, classes) in DriverCategories.Map.Where(m => present.Contains(m.Category)))
+            _chips.Add(new CategoryChip(category, "Windows device classes: " + string.Join(", ", classes)));
+        if (present.Contains(DriverCategories.Other))
+            _chips.Add(new CategoryChip(DriverCategories.Other, "Device classes that don't fit the other groups"));
+        CategoryBox.ItemsSource = _chips;
+        CategoryBox.SelectedIndex = 0;
     }
 
     private void ApplyFilter()
     {
-        var cls = ClassBox.SelectedItem as string;
-        var list = ListFilters.FilterDrivers(_drivers, (DriverShow)Math.Max(0, ShowBox.SelectedIndex),
-            cls == AllClasses ? null : cls, SearchBox.Text, (DriverSort)Math.Max(0, SortBox.SelectedIndex)).ToList();
+        var show = (DriverShow)Math.Max(0, ShowBox.SelectedIndex);
+        var sort = (DriverSort)Math.Max(0, SortBox.SelectedIndex);
+        var category = (CategoryBox.SelectedItem as CategoryChip)?.Category;
+        var list = ListFilters.FilterDrivers(_drivers, show, category, SearchBox.Text, sort).ToList();
         DriversGrid.ItemsSource = list;
         DriverCountText.Text = _drivers.Count == 0 ? "" : $"Showing {list.Count} of {_drivers.Count}";
+
+        // Chip counts follow the Show filter and search, so they match what clicking the chip would show.
+        var counts = ListFilters.FilterDrivers(_drivers, show, null, SearchBox.Text, sort).GroupBy(d => d.Category).ToDictionary(g => g.Key, g => g.Count());
+        foreach (var chip in _chips)
+        {
+            var n = chip.Category is null ? counts.Values.Sum() : counts.GetValueOrDefault(chip.Category);
+            chip.Label = $"{chip.Category ?? "All"} ({n})";
+        }
     }
 
     private void Filter_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (DriversGrid is not null && !_updatingClasses) ApplyFilter();
+        if (DriversGrid is not null) ApplyFilter();
     }
-
     private void Search_TextChanged(object sender, TextChangedEventArgs e)
     {
         if (DriversGrid is not null) ApplyFilter();

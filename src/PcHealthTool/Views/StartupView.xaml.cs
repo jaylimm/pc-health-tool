@@ -72,7 +72,7 @@ public partial class StartupView : UserControl
     {
         foreach (var item in items)
         {
-            var exe = StartupManager.ExtractExePath(item.Command);
+            var exe = item.IconPath.Length > 0 ? item.IconPath : StartupManager.ExtractExePath(item.Command);
             if (exe.Length > 0) item.Icon = await Task.Run(() => IconCache.Get(exe));
         }
     }

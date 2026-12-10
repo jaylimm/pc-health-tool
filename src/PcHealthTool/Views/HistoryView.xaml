@@ -1,4 +1,4 @@
-<UserControl x:Class="PcHealthTool.Views.HistoryView"
+﻿<UserControl x:Class="PcHealthTool.Views.HistoryView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <DockPanel>
@@ -8,17 +8,17 @@
                            Text="Every change made by this app is recorded here. Startup, scheduled task, service and adapter changes can be undone. Ended processes can't be &quot;undone&quot; — just open the app again." />
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
-                        <Button Content="Open data folder" Click="OpenFolder_Click" />
-                        <Button x:Name="UndoButton" Content="Undo selected change" Click="Undo_Click" IsEnabled="False"
+                        <Button Content="Open data folder" ToolTip="Opens the folder with settings.json, actions.json (this history) and ethernet-log.csv" Click="OpenFolder_Click" />
+                        <Button x:Name="UndoButton" ToolTip="Reverse the selected change. Asks first." Content="Undo selected change" Click="Undo_Click" IsEnabled="False"
                                 Style="{StaticResource PrimaryButton}" Margin="0" />
                     </StackPanel>
                     <WrapPanel>
-                        <TextBox x:Name="SearchBox" Style="{StaticResource SearchBox}" TextChanged="Search_TextChanged" />
+                        <TextBox x:Name="SearchBox" ToolTip="Filter changes by description (Ctrl+F)" Style="{StaticResource SearchBox}" TextChanged="Search_TextChanged" />
                         <ListBox x:Name="ShowBox" Style="{StaticResource Segmented}" SelectedIndex="0" SelectionChanged="Filter_Changed">
-                            <ListBoxItem Content="All" />
-                            <ListBoxItem Content="Can undo" />
-                            <ListBoxItem Content="Undone" />
-                            <ListBoxItem Content="Can't undo" />
+                            <ListBoxItem Content="All" ToolTip="Every change" />
+                            <ListBoxItem Content="Can undo" ToolTip="Changes you can still reverse" />
+                            <ListBoxItem Content="Undone" ToolTip="Changes you already reversed" />
+                            <ListBoxItem Content="Can't undo" ToolTip="Changes that can't be reversed, such as ended processes (just reopen the app)" />
                         </ListBox>
                         <TextBlock x:Name="CountText" Style="{StaticResource StatusLine}" />
                     </WrapPanel>

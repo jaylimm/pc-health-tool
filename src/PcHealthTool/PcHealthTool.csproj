@@ -12,7 +12,7 @@
     <AssemblyName>PcHealthTool</AssemblyName>
     <RootNamespace>PcHealthTool</RootNamespace>
     <Product>PC Health Tool</Product>
-    <Version>0.1.0</Version>
+    <Version>0.4.0</Version>
   </PropertyGroup>
 
   <ItemGroup>

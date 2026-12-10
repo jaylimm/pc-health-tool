@@ -1,4 +1,4 @@
-<UserControl x:Class="PcHealthTool.Views.DriversView"
+﻿<UserControl x:Class="PcHealthTool.Views.DriversView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:views="clr-namespace:PcHealthTool.Views">
@@ -9,10 +9,10 @@
                     <TextBlock Style="{StaticResource Hint}"
                                Text="Lists your drivers, flags devices with errors and third-party drivers older than 3 years, and can ask Windows Update which driver updates are available. Nothing is installed automatically — a bad driver can cause crashes, so install updates yourself from Windows Update or your laptop maker." />
                     <WrapPanel>
-                        <Button x:Name="ScanButton" Content="Scan drivers" Click="Scan_Click" Style="{StaticResource PrimaryButton}" Margin="0,0,8,6" />
-                        <Button x:Name="WuButton" Content="Check Windows Update for drivers" Click="WindowsUpdate_Click" Margin="0,0,8,6" />
-                        <Button Content="Open Windows Update (optional updates)" Click="OpenOptional_Click" Margin="0,0,8,6" />
-                        <Button Content="Open Device Manager" Click="OpenDeviceManager_Click" Margin="0,0,12,6" />
+                        <Button x:Name="ScanButton" ToolTip="List every installed driver and flag device problems and old drivers (F5). Read-only." Content="Scan drivers" Click="Scan_Click" Style="{StaticResource PrimaryButton}" Margin="0,0,8,6" />
+                        <Button x:Name="WuButton" ToolTip="Ask Windows Update which driver updates it has for this PC. Nothing is downloaded or installed." Content="Check Windows Update for drivers" Click="WindowsUpdate_Click" Margin="0,0,8,6" />
+                        <Button Content="Open Windows Update (optional updates)" ToolTip="Opens Settings → Windows Update → Optional updates, where you can install driver updates yourself" Click="OpenOptional_Click" Margin="0,0,8,6" />
+                        <Button Content="Open Device Manager" ToolTip="Opens Device Manager (devmgmt.msc) to see every device and its driver" Click="OpenDeviceManager_Click" Margin="0,0,12,6" />
                         <TextBlock x:Name="StatusText" Style="{StaticResource StatusLine}" Margin="0,0,0,6" />
                     </WrapPanel>
                 </StackPanel>
@@ -42,37 +42,46 @@
                         <TextBlock Text="Installed drivers" Style="{StaticResource SectionHeader}" Margin="0" />
                     </DockPanel>
                     <WrapPanel Margin="0,0,0,4">
-                        <TextBox x:Name="SearchBox" Style="{StaticResource SearchBox}" TextChanged="Search_TextChanged" Margin="0,0,12,8" />
-                        <ListBox x:Name="ShowBox" Style="{StaticResource ChipList}" SelectedIndex="0" SelectionChanged="Filter_Changed" Margin="0,0,14,8">
-                            <ListBoxItem Content="Flagged or important" />
-                            <ListBoxItem Content="Flagged (old)" />
-                            <ListBoxItem Content="Important" />
-                            <ListBoxItem Content="All" />
+                        <TextBox x:Name="SearchBox" ToolTip="Filter by device, provider, version, class or category (Ctrl+F)" Style="{StaticResource SearchBox}" TextChanged="Search_TextChanged" Margin="0,0,12,8" />
+                        <ListBox x:Name="ShowBox" Style="{StaticResource Segmented}" SelectedIndex="0" SelectionChanged="Filter_Changed" Margin="0,0,14,8">
+                            <ListBoxItem Content="Flagged or important" ToolTip="Old drivers, plus devices that matter most (network, graphics, audio, Bluetooth, storage, USB, camera)" />
+                            <ListBoxItem Content="Flagged (old)" ToolTip="Third-party drivers older than 3 years" />
+                            <ListBoxItem Content="Important" ToolTip="Network, graphics, audio, Bluetooth, storage, USB and camera devices" />
+                            <ListBoxItem Content="All" ToolTip="Every installed driver" />
                         </ListBox>
-                        <TextBlock Text="Class" Style="{StaticResource FieldLabel}" Margin="0,0,6,8" />
-                        <ComboBox x:Name="ClassBox" Width="150" SelectionChanged="Filter_Changed" Margin="0,0,12,8" />
-                        <TextBlock Text="Sort by" Style="{StaticResource FieldLabel}" Margin="0,0,6,8" />
-                        <ComboBox x:Name="SortBox" Width="140" SelectedIndex="0" SelectionChanged="Filter_Changed" Margin="0,0,12,8">
+                        <TextBlock Text="Sort" Style="{StaticResource FieldLabel}" Margin="0,0,6,8" />
+                        <ComboBox x:Name="SortBox" ToolTip="Change the order of the list" Width="140" SelectedIndex="0" SelectionChanged="Filter_Changed" Margin="0,0,12,8">
                             <ComboBoxItem Content="Oldest first" />
                             <ComboBoxItem Content="Newest first" />
                             <ComboBoxItem Content="Device name" />
-                            <ComboBoxItem Content="Class" />
+                            <ComboBoxItem Content="Category" />
                             <ComboBoxItem Content="Provider" />
                         </ComboBox>
                     </WrapPanel>
+                    <TextBlock Text="CATEGORY" Style="{StaticResource SectionLabel}" Margin="0,4,0,6" />
+                    <ListBox x:Name="CategoryBox" Style="{StaticResource ChipList}" SelectionChanged="Filter_Changed" Margin="0,0,0,12"
+                             DisplayMemberPath="Label">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource ChipItem}">
+                                <Setter Property="Margin" Value="0,0,6,6" />
+                                <Setter Property="ToolTip" Value="{Binding Hint}" />
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
                     <DataGrid x:Name="DriversGrid" MaxHeight="420">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Device" Binding="{Binding DeviceName}" Width="*" FontWeight="SemiBold" />
-                            <DataGridTextColumn Header="Class" Binding="{Binding DeviceClass}" Width="100" />
-                            <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="130" />
-                            <DataGridTextColumn Header="Date" Binding="{Binding DateText}" Width="95" />
-                            <DataGridTextColumn Header="Age" Binding="{Binding AgeText}" Width="70" />
-                            <DataGridTextColumn Header="Provider" Binding="{Binding Provider}" Width="150" />
-                            <DataGridTemplateColumn Header="Flag" Width="170" SortMemberPath="Flag">
+                            <DataGridTextColumn Header="Device" Binding="{Binding DeviceName}" Width="2*" MinWidth="220" FontWeight="SemiBold" />
+                            <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="140" />
+                            <DataGridTextColumn Header="Class" Binding="{Binding DeviceClass}" Width="90" ElementStyle="{StaticResource MutedCell}" />
+                            <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="115" />
+                            <DataGridTextColumn Header="Date" Binding="{Binding DateText}" Width="105" />
+                            <DataGridTextColumn Header="Age" Binding="{Binding AgeText}" Width="80" />
+                            <DataGridTextColumn Header="Provider" Binding="{Binding Provider}" Width="*" MinWidth="110" />
+                            <DataGridTemplateColumn Header="Flag" Width="150" SortMemberPath="Flag">
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
-                                        <Border x:Name="Pill" CornerRadius="10" Padding="8,1" HorizontalAlignment="Left" Background="#FEF3C7">
-                                            <TextBlock Text="{Binding Flag}" FontSize="11" Foreground="#92400E" TextTrimming="CharacterEllipsis" ToolTip="{Binding Flag}" />
+                                        <Border x:Name="Pill" CornerRadius="10" Padding="8,1" HorizontalAlignment="Left" Background="{DynamicResource WarnBackground}">
+                                            <TextBlock Text="{Binding Flag}" FontSize="11" Foreground="{DynamicResource WarnText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Flag}" />
                                         </Border>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding Flag}" Value="">

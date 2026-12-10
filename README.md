@@ -5,7 +5,7 @@ A Windows desktop app (C# / WPF, .NET 10) for checking your PC's health and fixi
 - **Processes**: live CPU/RAM per app, one-click **End task**, and a **Quiet mode** list that ends several apps at once. Sort by CPU or memory (high to low or low to high), name or process count. Filter to apps you can end, protected Windows processes, your Quiet mode list, or apps using CPU right now, and by safety label.
 - **Startup & background**: finds everything that launches apps on its own (startup apps, Startup folder, Store apps such as Copilot, scheduled tasks, services) and lets you disable them. Filter by type (each type shows its item count), status (enabled/disabled) and safety, and sort by name, status or publisher.
 - **Network**: diagnoses Ethernet/Wi-Fi problems, including Ethernet power-saving settings that cause random disconnects. Also has a connection quality test and a background **Ethernet drop logger**.
-- **Drivers**: flags problem devices and old drivers, and asks Windows Update for driver updates. Filter installed drivers by flagged/important/all and by device class, search them, and sort by date, name, class or provider.
+- **Drivers**: flags problem devices and old drivers, and asks Windows Update for driver updates. Filter installed drivers by flagged/important/all and by category (sound, display, network, peripherals and more), search them, and sort by date, name, category or provider.
 - **Health check**: storage, disk health, junk file sizes, crashes, Windows Update status, boot time, system file checks, and an HTML report export.
 - **Change history**: search past changes and filter by whether they can be undone.
 
@@ -20,7 +20,32 @@ Findings on the Network, Drivers and Health check pages can be filtered by sever
 | **Avoid** | Security software or a Windows maintenance component; leave it alone. | Antivirus, device management, Windows scheduled tasks |
 | **Locked** | Protected; the app won't change it. | Critical Windows processes, Microsoft services, policy-controlled items |
 
-The labels come from simple keyword rules ([SafetyAdvisor.cs](src/PcHealthTool/Services/SafetyAdvisor.cs)), so treat them as guidance. The confirmation dialog repeats the label and reason, and asks with a stronger warning for Caution and Avoid items. Processes and startup items also show the app's own icon.
+The labels come from simple keyword rules ([SafetyAdvisor.cs](src/PcHealthTool/Services/SafetyAdvisor.cs)), so treat them as guidance. The confirmation dialog repeats the label and reason, and asks with a stronger warning for Caution and Avoid items.
+
+**App icons.** Processes and startup items show each app's own icon, read at runtime from the `.exe` on the PC running the tool. Nothing is bundled, so it works the same on any PC. For Startup-folder shortcuts the tool follows the `.lnk` to its target and uses the shortcut's own icon file when it has one (Ollama uses `app.ico`). A placeholder icon appears when there's no file to read: Store apps, and system or other users' processes whose path Windows hides from a non-admin app.
+
+**Drivers by category.** Installed drivers can be filtered by category (Sound & audio, Display & graphics, Network, Bluetooth, Input & peripherals, USB & ports, Storage, Camera, Printers, Battery, Security & sign-in, System & chipset, Software components). The categories come from Windows' device class ([DriverCategories.cs](src/PcHealthTool/Services/DriverCategories.cs)).
+
+**Hover help.** Every button, filter and switch explains what it does when you hover over it, including buttons that are currently disabled. You can turn this off in Settings.
+
+## Settings and shortcuts
+
+**Settings** (last item in the sidebar) has:
+
+- **Theme**: 9 themes in three groups, light and dark: Matcha & Washi (default), Espresso & Linen, Rosé Dawn, Matcha Night, Daylight Blue, Nordic Frost, Graphite, Nord Polar Night and Tokyo Night. Filter the gallery by group or by Light/Dark. Colours change instantly.
+- **Text size**: 90–140%, which scales the whole window.
+- **Follow Windows light or dark mode**: switches between Matcha & Washi and Matcha Night automatically.
+- **Show help when hovering**: turns the explanations on or off.
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl+1` … `Ctrl+7` | Go to a page in sidebar order |
+| `Ctrl+,` | Open Settings |
+| `Ctrl+F` | Search on the current page |
+| `F5` | Refresh or run the scan on the current page |
+| `Ctrl +` / `Ctrl −` / `Ctrl+0` | Bigger / smaller / reset text size |
+
+Unexpected errors are written to `%LOCALAPPDATA%\PcHealthTool\error.log`.
 
 **Report-first, no AI, no telemetry.** Scans only read. Nothing changes until you click a fix and confirm it. Every change is logged in **Change history**, and most can be undone there. The app makes no network calls except pings and the connectivity checks you run.
 
@@ -59,7 +84,7 @@ Drivers are **never installed automatically**; the app shows where to get them s
 
 ## Data stored
 
-All data stays in `%LOCALAPPDATA%\PcHealthTool\`: `settings.json`, `actions.json` (change history), `ethernet-log.csv`. HTML reports are saved to your Documents folder.
+All data stays in `%LOCALAPPDATA%\PcHealthTool\`: `settings.json` (theme, text size, Quiet mode list…), `actions.json` (change history), `ethernet-log.csv`, and `error.log` if something goes wrong. HTML reports are saved to your Documents folder.
 
 ## Build from source
 

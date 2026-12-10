@@ -1,4 +1,4 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using PcHealthTool.Models;
 
 namespace PcHealthTool.Services;
@@ -65,7 +65,7 @@ public static class ListFilters
         return TextMatches(query, item.Name, item.Command, item.Publisher, item.Location);
     }
 
-    public static IEnumerable<DriverInfo> FilterDrivers(IEnumerable<DriverInfo> drivers, DriverShow show, string? deviceClass, string query, DriverSort sort)
+    public static IEnumerable<DriverInfo> FilterDrivers(IEnumerable<DriverInfo> drivers, DriverShow show, string? category, string query, DriverSort sort)
     {
         var filtered = drivers.Where(d => show switch
             {
@@ -74,15 +74,15 @@ public static class ListFilters
                 DriverShow.All => true,
                 _ => d.Flag.Length > 0 || d.IsKeyDevice,
             })
-            .Where(d => string.IsNullOrEmpty(deviceClass) || d.DeviceClass.Equals(deviceClass, StringComparison.OrdinalIgnoreCase))
-            .Where(d => TextMatches(query, d.DeviceName, d.Provider, d.Version, d.DeviceClass));
+            .Where(d => string.IsNullOrEmpty(category) || d.Category == category)
+            .Where(d => TextMatches(query, d.DeviceName, d.Provider, d.Version, d.DeviceClass, d.Category));
 
         return sort switch
         {
             // Undated drivers and Windows placeholder dates (not real ages) go last in both date orders.
             DriverSort.NewestFirst => filtered.OrderBy(HasNoRealDate).ThenByDescending(d => d.Date),
             DriverSort.NameAToZ => filtered.OrderBy(d => d.DeviceName, StringComparer.OrdinalIgnoreCase),
-            DriverSort.Class => filtered.OrderBy(d => d.DeviceClass, StringComparer.OrdinalIgnoreCase).ThenBy(d => d.DeviceName, StringComparer.OrdinalIgnoreCase),
+            DriverSort.Class => filtered.OrderBy(d => d.Category, StringComparer.OrdinalIgnoreCase).ThenBy(d => d.DeviceName, StringComparer.OrdinalIgnoreCase),
             DriverSort.Provider => filtered.OrderBy(d => d.Provider, StringComparer.OrdinalIgnoreCase).ThenBy(d => d.DeviceName, StringComparer.OrdinalIgnoreCase),
             _ => filtered.OrderBy(HasNoRealDate).ThenBy(d => d.Date),
         };

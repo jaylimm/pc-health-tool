@@ -1,4 +1,4 @@
-<UserControl x:Class="PcHealthTool.Views.SafetyLegend"
+﻿<UserControl x:Class="PcHealthTool.Views.SafetyLegend"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ItemsControl x:Name="Items">
@@ -11,7 +11,7 @@
             <DataTemplate>
                 <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
                     <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource SafetyCell}" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Meaning}" Foreground="{StaticResource TextMuted}" FontSize="12" Margin="6,0,0,0"
+                    <TextBlock Text="{Binding Meaning}" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="6,0,0,0"
                                VerticalAlignment="Center" />
                 </StackPanel>
             </DataTemplate>

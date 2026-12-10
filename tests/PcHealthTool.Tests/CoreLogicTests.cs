@@ -1,4 +1,4 @@
-using PcHealthTool.Models;
+﻿using PcHealthTool.Models;
 using PcHealthTool.Services;
 
 namespace PcHealthTool.Tests;
@@ -25,6 +25,8 @@ public class StartupManagerTests
     [InlineData("\"C:\\Program Files\\App\\app.exe\" --background", "C:\\Program Files\\App\\app.exe")]
     [InlineData("C:\\Program Files\\App\\app.exe -k netsvcs", "C:\\Program Files\\App\\app.exe")]
     [InlineData("C:\\Tools\\run.cmd /quiet", "C:\\Tools\\run.cmd")]
+    [InlineData("C:\\Users\\me\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Ollama.lnk", "C:\\Users\\me\\AppData\\Roaming\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Ollama.lnk")]
+    [InlineData("C:\\Program Files\\My App\\tool.exe,1", "C:\\Program Files\\My App\\tool.exe")]
     [InlineData("", "")]
     public void ExtractExePath_HandlesQuotesAndArguments(string command, string expected) =>
         Assert.Equal(expected, StartupManager.ExtractExePath(command));
@@ -203,7 +205,7 @@ public class ListFilterTests
         ];
 
         Assert.Equal(["Old NIC"], ListFilters.FilterDrivers(drivers, DriverShow.FlaggedOnly, null, "", DriverSort.OldestFirst).Select(d => d.DeviceName));
-        Assert.Equal(["New NIC", "Old NIC"], ListFilters.FilterDrivers(drivers, DriverShow.All, "net", "", DriverSort.NewestFirst).Select(d => d.DeviceName));
+        Assert.Equal(["New NIC", "Old NIC"], ListFilters.FilterDrivers(drivers, DriverShow.All, "Network", "", DriverSort.NewestFirst).Select(d => d.DeviceName));
         Assert.Equal(["Old NIC", "Keyboard", "New NIC"], ListFilters.FilterDrivers(drivers, DriverShow.All, null, "", DriverSort.OldestFirst).Take(3).Select(d => d.DeviceName));
         Assert.Equal(["New NIC", "Keyboard", "Old NIC"], ListFilters.FilterDrivers(drivers, DriverShow.All, null, "", DriverSort.NewestFirst).Take(3).Select(d => d.DeviceName));
     }
@@ -273,4 +275,49 @@ public class SafetyAdvisorTests
         Assert.True(ListFilters.StartupMatches(item, null, StatusFilter.All, "", SafetyLevel.Safe));
         Assert.False(ListFilters.StartupMatches(item, null, StatusFilter.All, "", SafetyLevel.Avoid));
     }
+}
+
+public class ThemeAndCategoryTests
+{
+    [Fact]
+    public void EveryThemeDefinesEveryKey_AndIdsAreUnique()
+    {
+        Assert.Equal(ThemeManager.All.Count, ThemeManager.All.Select(t => t.Id).Distinct().Count());
+        foreach (var theme in ThemeManager.All)
+            Assert.All(ThemeManager.Keys, key => Assert.True(theme.Colors.ContainsKey(key), $"{theme.Id} is missing {key}"));
+        Assert.Contains(ThemeManager.All, t => t.Id == ThemeManager.DefaultLightId && !t.IsDark);
+        Assert.Contains(ThemeManager.All, t => t.Id == ThemeManager.DefaultDarkId && t.IsDark);
+    }
+
+    [Fact]
+    public void Find_FallsBackToDefaultTheme() => Assert.Equal(ThemeManager.DefaultLightId, ThemeManager.Find("no-such-theme").Id);
+
+    [Fact]
+    public void Mix_BlendsChannels()
+    {
+        var c = ThemeManager.Mix(System.Windows.Media.Color.FromRgb(0, 100, 200), System.Windows.Media.Color.FromRgb(100, 200, 0), 0.5);
+        Assert.Equal((50, 150, 100), (c.R, c.G, c.B));
+    }
+
+    [Theory]
+    [InlineData("MEDIA", "Sound & audio")]
+    [InlineData("AudioEndpoint", "Sound & audio")]
+    [InlineData("HIDClass", "Input & peripherals")]
+    [InlineData("NET", "Network")]
+    [InlineData("SoftwareComponent", "Software components")]
+    [InlineData("SomethingNew", "Other")]
+    [InlineData("", "Other")]
+    public void DriverCategories_MapClasses(string deviceClass, string expected) =>
+        Assert.Equal(expected, DriverCategories.For(deviceClass));
+}
+public class ShortcutIconTests
+{
+    [Theory]
+    [InlineData("C:\\Apps\\Ollama\\app.ico,0", "C:\\Apps\\Ollama\\app.ico")]
+    [InlineData("C:\\Apps\\tool.exe", "C:\\Apps\\tool.exe")]
+    [InlineData("C:\\Windows\\System32\\shell32.dll,3", "")]
+    [InlineData(",0", "")]
+    [InlineData("", "")]
+    public void IconFileFromLocation_UsesFirstIconOnly(string location, string expected) =>
+        Assert.Equal(expected, StartupManager.IconFileFromLocation(location));
 }

@@ -22,6 +22,10 @@ public sealed class AppSettings
     public List<string> QuietModeProcesses { get; set; } = [];
     public bool DropLoggerEnabled { get; set; }
     public bool AutoReEnableAdapter { get; set; }
+    public string Theme { get; set; } = ThemeManager.DefaultLightId;
+    public bool FollowWindowsTheme { get; set; }
+    public double TextScale { get; set; } = 1.0;
+    public bool ShowHoverHelp { get; set; } = true;
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 

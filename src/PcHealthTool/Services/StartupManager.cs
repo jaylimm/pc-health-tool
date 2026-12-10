@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using Microsoft.Win32;
 using PcHealthTool.Models;
 
@@ -15,6 +15,9 @@ public sealed class StartupItem : ObservableObject
     public required string Name { get; init; }
     public string Command { get; init; } = "";
     public string Location { get; init; } = "";
+
+    /// <summary>File to take the icon from (e.g. a shortcut's target). Empty = derive it from <see cref="Command"/>.</summary>
+    public string IconPath { get; init; } = "";
     public string Scope { get; init; } = "";
     public string Publisher { get; init; } = "";
     public bool IsMicrosoft { get; init; }
@@ -129,13 +132,18 @@ public static class StartupManager
             {
                 var fileName = Path.GetFileName(file);
                 if (fileName.Equals("desktop.ini", StringComparison.OrdinalIgnoreCase)) continue;
+                var (target, args, iconFile) = ResolveShortcut(file);
+                var company = CompanyOf(target);
                 yield return new StartupItem
                 {
                     Source = StartupSource.StartupFolder,
                     Name = Path.GetFileNameWithoutExtension(file),
-                    Command = file,
-                    Location = folder.Path,
+                    Command = target.Length > 0 ? $"\"{target}\"{(args.Length > 0 ? " " + args : "")}" : file,
+                    Location = file,
                     Scope = folder.Scope,
+                    Publisher = company,
+                    IsMicrosoft = IsMicrosoftCompany(company),
+                    IconPath = File.Exists(iconFile) ? iconFile : target.Length > 0 ? target : file,
                     NeedsAdmin = folder.Hive == "HKLM",
                     Hive = folder.Hive,
                     ApprovedKey = ApprovedRoot + "StartupFolder",
@@ -402,10 +410,52 @@ public static class StartupManager
             var end = cmd.IndexOf('"', 1);
             return end > 1 ? cmd[1..end] : cmd.Trim('"');
         }
+        // Unquoted paths can contain spaces ("...\Start Menu\...\App.lnk"), so look for a known file extension first.
+        foreach (var ext in RunnableExtensions)
+        {
+            var i = cmd.IndexOf(ext, StringComparison.OrdinalIgnoreCase);
+            var after = i + ext.Length;
+            if (i > 0 && (after == cmd.Length || cmd[after] is ' ' or '"')) return cmd[..after];
+        }
         var exe = cmd.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
         if (exe > 0) return cmd[..(exe + 4)];
         var space = cmd.IndexOf(' ');
         return space > 0 ? cmd[..space] : cmd;
+    }
+
+    private static readonly string[] RunnableExtensions = [".exe", ".lnk", ".cmd", ".bat", ".com", ".vbs", ".ps1"];
+
+    /// <summary>
+    /// Reads a .lnk shortcut's target, arguments and custom icon file (if it sets one).
+    /// Returns empty strings for other files or broken shortcuts.
+    /// </summary>
+    public static (string Target, string Arguments, string IconFile) ResolveShortcut(string path)
+    {
+        if (!path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) return ("", "", "");
+        try
+        {
+            dynamic shell = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!;
+            dynamic link = shell.CreateShortcut(path);
+            return ((string)link.TargetPath ?? "", (string)link.Arguments ?? "", IconFileFromLocation((string)link.IconLocation ?? ""));
+        }
+        catch
+        {
+            return ("", "", "");
+        }
+    }
+
+    /// <summary>
+    /// Turns a shortcut IconLocation such as "C:\app\app.ico,0" into a file we can load. Only the first icon in a
+    /// file is supported, so locations pointing at a later icon (",3") are ignored and the target's icon is used.
+    /// </summary>
+    public static string IconFileFromLocation(string iconLocation)
+    {
+        if (string.IsNullOrWhiteSpace(iconLocation)) return "";
+        var comma = iconLocation.LastIndexOf(',');
+        var file = comma >= 0 ? iconLocation[..comma] : iconLocation;
+        var index = comma >= 0 && int.TryParse(iconLocation[(comma + 1)..], out var i) ? i : 0;
+        file = Environment.ExpandEnvironmentVariables(file.Trim().Trim('"'));
+        return file.Length > 0 && index == 0 ? file : "";
     }
 
     public static bool IsMicrosoftCompany(string company) => company.Contains("Microsoft", StringComparison.OrdinalIgnoreCase);

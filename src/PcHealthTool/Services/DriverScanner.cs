@@ -14,6 +14,7 @@ public sealed class DriverInfo
     public string Flag { get; init; } = "";
 
     public string DateText => Date?.ToString("yyyy-MM-dd") ?? "";
+    public string Category => DriverCategories.For(DeviceClass);
     public string AgeText => Date is { } d ? $"{(DateTime.Now - d).TotalDays / 365.25:0.0} yrs" : "";
 }
 

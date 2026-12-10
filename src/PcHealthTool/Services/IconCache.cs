@@ -23,7 +23,9 @@ public static class IconCache
         try
         {
             if (!File.Exists(path)) return null;
-            using var icon = System.Drawing.Icon.ExtractAssociatedIcon(path);
+            using var icon = path.EndsWith(".ico", StringComparison.OrdinalIgnoreCase)
+                ? new System.Drawing.Icon(path, 32, 32)
+                : System.Drawing.Icon.ExtractAssociatedIcon(path);
             if (icon is null) return null;
             var source = Imaging.CreateBitmapSourceFromHIcon(icon.Handle, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
             source.Freeze();

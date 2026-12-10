@@ -1,6 +1,10 @@
-using System.ComponentModel;
+﻿using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Shapes;
 using System.Windows.Threading;
 using PcHealthTool.Services;
 
@@ -24,7 +28,7 @@ public partial class MainWindow : Window
         {
             AdminText.Text = "Administrator";
             AdminSubText.Text = "All fixes available";
-            AdminDot.Fill = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x3C, 0x8D, 0x63));
+            AdminDot.SetResourceReference(Shape.FillProperty, "DotOn");
             RestartAdminButton.Visibility = Visibility.Collapsed;
         }
         else
@@ -34,6 +38,7 @@ public partial class MainWindow : Window
         }
 
         Nav.SelectedIndex = 0;
+        ApplyTextScale(AppSettings.Current.TextScale);
 
         _usageMonitor.SampleSystem();
         _usageTimer.Tick += (_, _) =>
@@ -47,6 +52,46 @@ public partial class MainWindow : Window
         _usageTimer.Start();
     }
 
+    public void SetTextScale(double scale)
+    {
+        scale = Math.Clamp(scale, Views.SettingsView.Scales[0], Views.SettingsView.Scales[^1]);
+        AppSettings.Current.TextScale = scale;
+        AppSettings.Current.Save();
+        ApplyTextScale(scale);
+    }
+
+    private void ApplyTextScale(double scale) =>
+        Root.LayoutTransform = Math.Abs(scale - 1) < 0.001 ? Transform.Identity : new ScaleTransform(scale, scale);
+
+    private void StepTextScale(int direction)
+    {
+        var scales = Views.SettingsView.Scales;
+        var i = Array.FindIndex(scales, s => s >= AppSettings.Current.TextScale - 0.001);
+        if (i < 0) i = Array.IndexOf(scales, 1.0);
+        SetTextScale(scales[Math.Clamp(i + direction, 0, scales.Length - 1)]);
+    }
+
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        bool ctrl = Keyboard.Modifiers == ModifierKeys.Control;
+        var page = Nav.SelectedIndex >= 0 ? Pages.Children[Nav.SelectedIndex] as FrameworkElement : null;
+
+        if (ctrl && e.Key is >= Key.D1 and <= Key.D7) Nav.SelectedIndex = e.Key - Key.D1;
+        else if (ctrl && e.Key is >= Key.NumPad1 and <= Key.NumPad7) Nav.SelectedIndex = e.Key - Key.NumPad1;
+        else if (ctrl && e.Key == Key.OemComma) Nav.SelectedIndex = Nav.Items.Count - 1;
+        else if (ctrl && e.Key is Key.OemPlus or Key.Add) StepTextScale(+1);
+        else if (ctrl && e.Key is Key.OemMinus or Key.Subtract) StepTextScale(-1);
+        else if (ctrl && e.Key is Key.D0 or Key.NumPad0) SetTextScale(1.0);
+        else if (ctrl && e.Key == Key.F && page?.FindName("SearchBox") is TextBox { IsVisible: true } box) { box.Focus(); box.SelectAll(); }
+        else if (e.Key == Key.F5 && page is not null && FindPrimaryButton(page) is { } button) button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+        else return;
+        e.Handled = true;
+    }
+
+    private static Button? FindPrimaryButton(FrameworkElement page) =>
+        new[] { "RefreshButton", "DiagnoseButton", "ScanButton" }
+            .Select(page.FindName).OfType<Button>().FirstOrDefault(b => b.IsEnabled && b.IsVisible);
     private void Nav_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (Nav.SelectedIndex < 0) return;
