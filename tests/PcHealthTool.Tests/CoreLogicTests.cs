@@ -300,6 +300,46 @@ public class ThemeAndCategoryTests
     }
 
     [Theory]
+    [InlineData("#2F6B4F", true)]
+    [InlineData("2f6b4f", true)]
+    [InlineData(" #fff ", true)]
+    [InlineData("#2F6B4", false)]
+    [InlineData("green", false)]
+    [InlineData("#GGGGGG", false)]
+    [InlineData("", false)]
+    public void TryParseColor_AcceptsHexOnly(string text, bool ok) => Assert.Equal(ok, ThemeManager.TryParseColor(text, out _));
+
+    [Fact]
+    public void CustomTheme_RoundTripsBaseColours_AndDetectsDark()
+    {
+        var data = ThemeManager.ToCustom(ThemeManager.Find("matcha-night"), "Mine");
+        Assert.StartsWith(ThemeManager.CustomIdPrefix, data.Id);
+
+        var theme = ThemeManager.FromCustom(data);
+        Assert.True(theme.IsDark);
+        Assert.True(theme.IsCustom);
+        Assert.Equal("Mine", theme.Name);
+        Assert.All(ThemeManager.Keys, key => Assert.True(theme.Colors.ContainsKey(key), key));
+        Assert.Equal(data.Accent, ThemeManager.ToHex(theme.Colors["Accent"]));
+
+        data.Content = "#FFFFFF";
+        data.Accent = "not a colour";
+        var light = ThemeManager.FromCustom(data);
+        Assert.False(light.IsDark);
+        Assert.Equal(ThemeManager.ToHex(ThemeManager.Find(ThemeManager.DefaultLightId).Colors["Accent"]), ThemeManager.ToHex(light.Colors["Accent"]));
+    }
+
+    [Fact]
+    public void Fonts_OnlyOfferInstalled_AndFallBackToDefault()
+    {
+        var available = FontManager.Filter(["Arial", "verdana"]);
+        Assert.Equal([FontManager.DefaultFont, "Arial", "Verdana"], available.Select(f => f.Name));
+        Assert.Equal("Verdana", FontManager.Resolve("VERDANA", available));
+        Assert.Equal(FontManager.DefaultFont, FontManager.Resolve("Aptos", available));
+        Assert.Equal(FontManager.DefaultFont, FontManager.Resolve(null, available));
+    }
+
+    [Theory]
     [InlineData("MEDIA", "Sound & audio")]
     [InlineData("AudioEndpoint", "Sound & audio")]
     [InlineData("HIDClass", "Input & peripherals")]

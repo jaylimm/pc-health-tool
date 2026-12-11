@@ -26,14 +26,16 @@ The labels come from simple keyword rules ([SafetyAdvisor.cs](src/PcHealthTool/S
 
 **Drivers by category.** Installed drivers can be filtered by category (Sound & audio, Display & graphics, Network, Bluetooth, Input & peripherals, USB & ports, Storage, Camera, Printers, Battery, Security & sign-in, System & chipset, Software components). The categories come from Windows' device class ([DriverCategories.cs](src/PcHealthTool/Services/DriverCategories.cs)).
 
-**Hover help.** Every button, filter and switch explains what it does when you hover over it, including buttons that are currently disabled. You can turn this off in Settings.
+**Hover help.** Every button, filter and switch explains what it does when you hover over it, including buttons that are currently disabled. Tips are dark text on a white box in every theme. You can turn this off in Settings.
 
 ## Settings and shortcuts
 
 **Settings** (last item in the sidebar) has:
 
-- **Theme**: 9 themes in three groups, light and dark: Matcha & Washi (default), Espresso & Linen, Rosé Dawn, Matcha Night, Daylight Blue, Nordic Frost, Graphite, Nord Polar Night and Tokyo Night. Filter the gallery by group or by Light/Dark. Colours change instantly.
-- **Text size**: 90–140%, which scales the whole window.
+- **Theme**: 27 built-in themes in four groups, light and dark: Calm & natural (Matcha & Washi is the default), Office, Programmer classics (Solarized, GitHub, Catppuccin, Dracula, Nord, Tokyo Night…) and Accessibility (high contrast). Filter the gallery by group or by Light/Dark. Colours change instantly.
+- **Create my own theme**: starts from the current theme's colours. Change six base colours (sidebar, page background, cards, text, secondary text, accent) with a colour picker or hex codes; the app previews live and works out the in-between shades and whether the theme is light or dark. Saved themes appear under **My themes**, where you can edit or delete them.
+- **Font**: Segoe UI (default) or another readable font installed on the PC (Segoe UI Variable, Aptos, Calibri, Arial, Verdana, Tahoma, Trebuchet MS, Bahnschrift, Corbel, Candara, Georgia, Sitka Text, Microsoft YaHei UI).
+- **Text size**: 90–140%, which scales the whole window. Text stays sharp at every size, and the app is per-monitor DPI aware, so it isn't blurry on high-DPI laptop screens.
 - **Follow Windows light or dark mode**: switches between Matcha & Washi and Matcha Night automatically.
 - **Show help when hovering**: turns the explanations on or off.
 
@@ -84,7 +86,7 @@ Drivers are **never installed automatically**; the app shows where to get them s
 
 ## Data stored
 
-All data stays in `%LOCALAPPDATA%\PcHealthTool\`: `settings.json` (theme, text size, Quiet mode list…), `actions.json` (change history), `ethernet-log.csv`, and `error.log` if something goes wrong. HTML reports are saved to your Documents folder.
+All data stays in `%LOCALAPPDATA%\PcHealthTool\`: `settings.json` (theme, your own themes, font, text size, Quiet mode list…), `actions.json` (change history), `ethernet-log.csv`, and `error.log` if something goes wrong. HTML reports are saved to your Documents folder.
 
 ## Build from source
 

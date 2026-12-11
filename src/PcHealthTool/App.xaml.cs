@@ -33,6 +33,7 @@ public partial class App : Application
         DispatcherUnhandledException += OnUnhandledException;
 
         ThemeManager.ApplyFromSettings();
+        FontManager.Apply(AppSettings.Current.FontFamily, AppSettings.Current.TextScale);
         Resources["HoverHelp"] = AppSettings.Current.ShowHoverHelp;
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += (_, args) =>
         {

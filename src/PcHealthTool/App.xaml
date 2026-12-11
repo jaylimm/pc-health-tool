@@ -27,6 +27,9 @@
         <SolidColorBrush x:Key="NavHover" Color="#E8E5DD" />
         <SolidColorBrush x:Key="NavSelected" Color="#E2DED4" />
         <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+        <!-- Set from Settings → "Font" and "Text size". -->
+        <FontFamily x:Key="AppFont">Segoe UI</FontFamily>
+        <sys:Double x:Key="ToolTipFontSize">13</sys:Double>
 
         <!-- Buttons -->
         <Style TargetType="Button">
@@ -716,9 +719,26 @@
         <Style TargetType="ToolTip">
             <Setter Property="Background" Value="{DynamicResource ToolTipBackground}" />
             <Setter Property="Foreground" Value="{DynamicResource ToolTipText}" />
-            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ToolTipBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="FontFamily" Value="{DynamicResource AppFont}" />
+            <Setter Property="FontSize" Value="{DynamicResource ToolTipFontSize}" />
             <Setter Property="Padding" Value="10,6" />
-            <Setter Property="MaxWidth" Value="360" />
+            <Setter Property="MaxWidth" Value="380" />
+            <Setter Property="HasDropShadow" Value="True" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToolTip">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="{TemplateBinding Padding}" Margin="0,0,6,6">
+                            <Border.Effect>
+                                <DropShadowEffect BlurRadius="8" ShadowDepth="2" Opacity="0.18" Direction="270" />
+                            </Border.Effect>
+                            <ContentPresenter />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
             <Setter Property="ContentTemplate">
                 <Setter.Value>
                     <DataTemplate>

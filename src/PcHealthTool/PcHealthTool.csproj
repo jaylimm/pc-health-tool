@@ -12,7 +12,9 @@
     <AssemblyName>PcHealthTool</AssemblyName>
     <RootNamespace>PcHealthTool</RootNamespace>
     <Product>PC Health Tool</Product>
-    <Version>0.4.0</Version>
+    <Version>0.5.0</Version>
+    <!-- WPF takes its DPI awareness from app.manifest; this WinForms-only analyzer suggests a WinForms API instead. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

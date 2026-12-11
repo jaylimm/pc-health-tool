@@ -25,7 +25,9 @@ public sealed class AppSettings
     public string Theme { get; set; } = ThemeManager.DefaultLightId;
     public bool FollowWindowsTheme { get; set; }
     public double TextScale { get; set; } = 1.0;
+    public string FontFamily { get; set; } = FontManager.DefaultFont;
     public bool ShowHoverHelp { get; set; } = true;
+    public List<CustomThemeData> CustomThemes { get; set; } = [];
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
 

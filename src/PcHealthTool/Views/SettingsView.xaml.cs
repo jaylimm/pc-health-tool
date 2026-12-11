@@ -1,7 +1,8 @@
-using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Media;
+using PcHealthTool.Models;
 using PcHealthTool.Services;
 
 namespace PcHealthTool.Views;
@@ -11,23 +12,48 @@ public partial class SettingsView : UserControl
     public sealed record GroupChip(string? Group, string Label);
     public sealed record Shortcut(string Keys, string Action);
 
+    /// <summary>One editable colour in the custom theme editor.</summary>
+    public sealed class ColorRow(string key, string label, string help, string hex, Action changed) : ObservableObject
+    {
+        private string _hex = hex;
+
+        public string Key { get; } = key;
+        public string Label { get; } = label;
+        public string Help { get; } = help;
+
+        public string Hex
+        {
+            get => _hex;
+            set
+            {
+                if (!Set(ref _hex, value)) return;
+                OnPropertyChanged(nameof(IsValid));
+                OnPropertyChanged(nameof(Brush));
+                changed();
+            }
+        }
+
+        public bool IsValid => ThemeManager.TryParseColor(_hex, out _);
+
+        public Brush Brush => ThemeManager.TryParseColor(_hex, out var c) ? new SolidColorBrush(c) : Brushes.Transparent;
+    }
+
     public static readonly double[] Scales = [0.9, 1.0, 1.1, 1.25, 1.4];
 
-    private readonly ListCollectionView _themes;
+    private ListCollectionView _themes = null!;
     private bool _syncing;
+
+    private CustomThemeData? _editing;
+    private Theme? _beforeEdit;
+    private List<ColorRow> _rows = [];
 
     public SettingsView()
     {
         InitializeComponent();
 
-        _themes = new ListCollectionView(ThemeManager.All.ToList()) { Filter = FilterTheme };
-        _themes.GroupDescriptions.Add(new PropertyGroupDescription(nameof(Theme.GroupLabel)));
-        Gallery.ItemsSource = _themes;
+        RebuildGallery();
 
-        var chips = new List<GroupChip> { new(null, $"All ({ThemeManager.All.Count})") };
-        chips.AddRange(ThemeManager.All.GroupBy(t => t.Group).Select(g => new GroupChip(g.Key, $"{g.Key} ({g.Count()})")));
-        GroupBox.ItemsSource = chips;
-        GroupBox.SelectedIndex = 0;
+        FontBox.ItemsSource = FontManager.Available;
 
         ShortcutList.ItemsSource = new[]
         {
@@ -47,6 +73,27 @@ public partial class SettingsView : UserControl
         SyncFromSettings();
     }
 
+    private void RebuildGallery()
+    {
+        var was = _syncing;
+        _syncing = true;
+        var selectedGroup = (GroupBox.SelectedItem as GroupChip)?.Group;
+        var all = ThemeManager.All;
+
+        _themes = new ListCollectionView(all.ToList()) { Filter = FilterTheme };
+        _themes.GroupDescriptions.Add(new PropertyGroupDescription(nameof(Theme.GroupLabel)));
+        Gallery.ItemsSource = _themes;
+
+        var chips = new List<GroupChip> { new(null, $"All ({all.Count})") };
+        chips.AddRange(all.GroupBy(t => t.Group).Select(g => new GroupChip(g.Key, $"{g.Key} ({g.Count()})")));
+        GroupBox.ItemsSource = chips;
+        GroupBox.SelectedItem = chips.FirstOrDefault(c => c.Group == selectedGroup) ?? chips[0];
+        _themes.Refresh();
+
+        Gallery.SelectedItem = ThemeManager.Current;
+        _syncing = was;
+    }
+
     private bool FilterTheme(object o)
     {
         var t = (Theme)o;
@@ -61,35 +108,168 @@ public partial class SettingsView : UserControl
 
     private void SyncFromSettings()
     {
+        var was = _syncing;
         _syncing = true;
         var s = AppSettings.Current;
-        Gallery.SelectedItem = ThemeManager.Current;
-        CurrentThemeText.Text = ThemeManager.Current.Name + (s.FollowWindowsTheme ? " · following Windows" : "");
+        var current = ThemeManager.Current;
+        Gallery.SelectedItem = current;
+        CurrentThemeText.Text = current.Name + (s.FollowWindowsTheme ? " · following Windows" : "");
+        var customSelected = current.IsCustom && _editing is null;
+        EditCustomButton.Visibility = DeleteCustomButton.Visibility = customSelected ? Visibility.Visible : Visibility.Collapsed;
         FollowWindowsBox.IsChecked = s.FollowWindowsTheme;
         HoverHelpBox.IsChecked = s.ShowHoverHelp;
         var i = Array.IndexOf(Scales, s.TextScale);
         ScaleBox.SelectedIndex = i >= 0 ? i : -1;
-        PreviewInfo.Text = $"{ThemeManager.Current.Name} · {s.TextScale:P0}";
-        _syncing = false;
+        var font = FontManager.Resolve(s.FontFamily, FontManager.Available);
+        FontBox.SelectedItem = FontManager.Available.First(f => f.Name == font);
+        PreviewInfo.Text = $"{current.Name} · {font} · {s.TextScale:P0}";
+        _syncing = was;
     }
 
     private void GalleryFilter_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (_themes is null) return;
-        _themes.Refresh();
+        // Filtering out the selected card clears the selection; that must not count as picking a theme.
+        var was = _syncing;
         _syncing = true;
+        _themes.Refresh();
         Gallery.SelectedItem = ThemeManager.Current;
-        _syncing = false;
+        _syncing = was;
     }
 
     private void Gallery_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (_syncing || Gallery.SelectedItem is not Theme theme) return;
+        if (_editing is not null) CloseEditor();
         var s = AppSettings.Current;
         s.Theme = theme.Id;
         s.FollowWindowsTheme = false; // Picking a theme by hand overrides "follow Windows".
         s.Save();
         ThemeManager.Apply(theme);
+    }
+
+    private void NewCustom_Click(object sender, RoutedEventArgs e)
+    {
+        var data = ThemeManager.ToCustom(ThemeManager.Current, NextCustomName());
+        data.Id = ThemeManager.CustomIdPrefix + Guid.NewGuid().ToString("N")[..8];
+        OpenEditor(data, "New theme");
+    }
+
+    private void EditCustom_Click(object sender, RoutedEventArgs e)
+    {
+        var data = AppSettings.Current.CustomThemes.FirstOrDefault(c => c.Id == ThemeManager.Current.Id);
+        if (data is not null) OpenEditor(data.Clone(), "Edit theme");
+    }
+
+    private void DeleteCustom_Click(object sender, RoutedEventArgs e)
+    {
+        var theme = ThemeManager.Current;
+        if (!theme.IsCustom || !Ui.Confirm("Delete theme", $"Delete your theme \"{theme.Name}\"?")) return;
+        ThemeManager.DeleteCustom(theme.Id);
+        var s = AppSettings.Current;
+        s.Theme = ThemeManager.DefaultLightId;
+        s.Save();
+        ThemeManager.ApplyFromSettings();
+        RebuildGallery();
+        SyncFromSettings();
+    }
+
+    private string NextCustomName()
+    {
+        var names = ThemeManager.All.Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var n = 1;
+        while (names.Contains($"My theme {n}")) n++;
+        return $"My theme {n}";
+    }
+
+    private void OpenEditor(CustomThemeData data, string title)
+    {
+        _beforeEdit ??= ThemeManager.Current;
+        _editing = data;
+        _rows = CustomThemeData.Fields.Select(f => new ColorRow(f.Key, f.Label, f.Help, data.Get(f.Key), PreviewEdit)).ToList();
+        ColorRows.ItemsSource = _rows;
+        CustomNameBox.Text = data.Name;
+        EditorTitle.Text = title;
+        EditorError.Visibility = Visibility.Collapsed;
+        Editor.Visibility = Visibility.Visible;
+        SyncFromSettings();
+        Editor.BringIntoView();
+        CustomNameBox.Focus();
+        CustomNameBox.SelectAll();
+    }
+
+    private CustomThemeData EditedData()
+    {
+        var data = _editing!.Clone();
+        data.Name = CustomNameBox.Text.Trim();
+        foreach (var row in _rows) data.Set(row.Key, row.Hex.Trim());
+        return data;
+    }
+
+    private void PreviewEdit()
+    {
+        if (_editing is null || _rows.Any(r => !r.IsValid)) return;
+        ThemeManager.Apply(ThemeManager.FromCustom(EditedData()));
+    }
+
+    private void PickColor_Click(object sender, RoutedEventArgs e)
+    {
+        if ((sender as FrameworkElement)?.Tag is not ColorRow row) return;
+        using var dialog = new System.Windows.Forms.ColorDialog { FullOpen = true, AnyColor = true };
+        if (ThemeManager.TryParseColor(row.Hex, out var c)) dialog.Color = System.Drawing.Color.FromArgb(c.R, c.G, c.B);
+        if (dialog.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+            row.Hex = ThemeManager.ToHex(Color.FromRgb(dialog.Color.R, dialog.Color.G, dialog.Color.B));
+    }
+
+    private void SaveCustom_Click(object sender, RoutedEventArgs e)
+    {
+        if (_editing is null) return;
+        var data = EditedData();
+        string? error = data.Name.Length == 0 ? "Give your theme a name."
+            : _rows.FirstOrDefault(r => !r.IsValid) is { } bad ? $"\"{bad.Label}\" isn't a valid colour. Use a hex code like #2F6B4F."
+            : null;
+        if (error is not null)
+        {
+            EditorError.Text = error;
+            EditorError.Visibility = Visibility.Visible;
+            return;
+        }
+
+        ThemeManager.SaveCustom(data);
+        var s = AppSettings.Current;
+        s.Theme = data.Id;
+        s.FollowWindowsTheme = false;
+        s.Save();
+        CloseEditor();
+        ThemeManager.Apply(ThemeManager.Find(data.Id));
+        RebuildGallery();
+        SyncFromSettings();
+    }
+
+    private void CancelCustom_Click(object sender, RoutedEventArgs e)
+    {
+        var restore = _beforeEdit;
+        CloseEditor();
+        if (restore is not null) ThemeManager.Apply(restore);
+    }
+
+    private void CloseEditor()
+    {
+        _editing = null;
+        _beforeEdit = null;
+        _rows = [];
+        ColorRows.ItemsSource = null;
+        Editor.Visibility = Visibility.Collapsed;
+    }
+
+    private void Font_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_syncing || FontBox.SelectedItem is not FontManager.FontChoice font) return;
+        var s = AppSettings.Current;
+        s.FontFamily = font.Name;
+        s.Save();
+        FontManager.Apply(font.Name, s.TextScale);
+        SyncFromSettings();
     }
 
     private void Scale_Changed(object sender, SelectionChangedEventArgs e)

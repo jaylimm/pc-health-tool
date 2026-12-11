@@ -60,8 +60,14 @@ public partial class MainWindow : Window
         ApplyTextScale(scale);
     }
 
-    private void ApplyTextScale(double scale) =>
-        Root.LayoutTransform = Math.Abs(scale - 1) < 0.001 ? Transform.Identity : new ScaleTransform(scale, scale);
+    private void ApplyTextScale(double scale)
+    {
+        bool scaled = Math.Abs(scale - 1) >= 0.001;
+        Root.LayoutTransform = scaled ? new ScaleTransform(scale, scale) : Transform.Identity;
+        // "Display" text is snapped to pixels at its unscaled size, so it turns blurry under a zoom; "Ideal" stays sharp.
+        TextOptions.SetTextFormattingMode(this, scaled ? TextFormattingMode.Ideal : TextFormattingMode.Display);
+        FontManager.Apply(AppSettings.Current.FontFamily, scale);
+    }
 
     private void StepTextScale(int direction)
     {

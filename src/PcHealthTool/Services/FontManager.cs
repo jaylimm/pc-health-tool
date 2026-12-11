@@ -1,0 +1,60 @@
+using System.Windows;
+using System.Windows.Media;
+
+namespace PcHealthTool.Services;
+
+/// <summary>The app-wide UI font. Only fonts installed on this PC are offered.</summary>
+public static class FontManager
+{
+    public const string DefaultFont = "Segoe UI";
+
+    /// <summary>Base text size of the window before the Text size zoom.</summary>
+    public const double BaseFontSize = 14;
+
+    public sealed record FontChoice(string Name, string Note)
+    {
+        public FontFamily Family { get; } = new(Name);
+    }
+
+    public static readonly FontChoice[] Candidates =
+    [
+        new(DefaultFont, "Windows standard · default"),
+        new("Segoe UI Variable Text", "Windows 11 · smooth and modern"),
+        new("Aptos", "New Office font · friendly"),
+        new("Calibri", "Office classic · compact"),
+        new("Arial", "Neutral and familiar"),
+        new("Verdana", "Wide letters · very readable on screens"),
+        new("Tahoma", "Narrow and crisp"),
+        new("Trebuchet MS", "Humanist · relaxed"),
+        new("Bahnschrift", "Geometric · clean"),
+        new("Corbel", "Soft and open"),
+        new("Candara", "Rounded and gentle"),
+        new("Georgia", "Serif · bookish"),
+        new("Sitka Text", "Serif · designed for screens"),
+        new("Microsoft YaHei UI", "Good for Chinese text"),
+    ];
+
+    private static IReadOnlyList<FontChoice>? _available;
+
+    public static IReadOnlyList<FontChoice> Available => _available ??= Filter(Fonts.SystemFontFamilies.Select(f => f.Source));
+
+    /// <summary>Candidates that are installed, in display order.</summary>
+    public static IReadOnlyList<FontChoice> Filter(IEnumerable<string> installed)
+    {
+        var set = new HashSet<string>(installed, StringComparer.OrdinalIgnoreCase);
+        return Candidates.Where(c => c.Name == DefaultFont || set.Contains(c.Name)).ToList();
+    }
+
+    /// <summary>The saved font if it is still offered, otherwise the default.</summary>
+    public static string Resolve(string? name, IReadOnlyList<FontChoice> available) =>
+        available.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase))?.Name ?? DefaultFont;
+
+    /// <summary>Sets the font and tooltip size resources used across the app.</summary>
+    public static void Apply(string? name, double scale)
+    {
+        var resources = Application.Current.Resources;
+        resources["AppFont"] = new FontFamily(Resolve(name, Available));
+        // Tooltips open in their own popup window, so the page zoom doesn't reach them.
+        resources["ToolTipFontSize"] = Math.Round(13 * scale, 1);
+    }
+}

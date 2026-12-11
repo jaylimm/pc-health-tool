@@ -89,6 +89,7 @@
                         <ListBox x:Name="GroupBox" Style="{StaticResource ChipList}" SelectionChanged="GalleryFilter_Changed" DisplayMemberPath="Label" />
                     </DockPanel>
                     <ListBox x:Name="Gallery" ItemContainerStyle="{StaticResource ThemeItem}" ItemTemplate="{StaticResource ThemeCard}"
+                             IsSynchronizedWithCurrentItem="False"
                              SelectionChanged="Gallery_SelectionChanged" Background="Transparent" BorderThickness="0">
                         <ListBox.Template>
                             <ControlTemplate TargetType="ListBox">
@@ -110,14 +111,89 @@
                             </GroupStyle>
                         </ListBox.GroupStyle>
                     </ListBox>
+
+                    <WrapPanel Margin="0,2,0,0">
+                        <Button Content="+ Create my own theme" Click="NewCustom_Click"
+                                ToolTip="Start a new theme from the colours of the theme you're using now, then change any colour you like" />
+                        <Button x:Name="EditCustomButton" Content="Edit this theme" Click="EditCustom_Click" Visibility="Collapsed"
+                                ToolTip="Change the name or colours of your selected theme" />
+                        <Button x:Name="DeleteCustomButton" Content="Delete this theme" Click="DeleteCustom_Click" Visibility="Collapsed"
+                                ToolTip="Remove your selected theme. The app switches back to Matcha &amp; Washi." />
+                    </WrapPanel>
+
+                    <!-- Custom theme editor -->
+                    <Border x:Name="Editor" Visibility="Collapsed" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource BorderBrushLight}"
+                            BorderThickness="1" CornerRadius="10" Padding="18,14" Margin="0,14,0,0">
+                        <StackPanel>
+                            <TextBlock x:Name="EditorTitle" FontWeight="SemiBold" FontSize="15" />
+                            <TextBlock Text="Colours preview live across the app. Click a swatch to pick a colour, or type a hex code like #2F6B4F. Light or dark is decided by the page background."
+                                       Style="{StaticResource StatusLine}" TextWrapping="Wrap" Margin="0,2,0,12" />
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                <TextBlock Text="Name" Style="{StaticResource FieldLabel}" Width="140" VerticalAlignment="Center" />
+                                <TextBox x:Name="CustomNameBox" Width="260" MaxLength="40" ToolTip="Shown on the theme card" />
+                            </StackPanel>
+                            <ItemsControl x:Name="ColorRows">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" Margin="0,4">
+                                            <TextBlock Text="{Binding Label}" Style="{StaticResource FieldLabel}" Width="140" VerticalAlignment="Center" />
+                                            <Button Width="38" Height="28" Margin="0,0,8,0" Background="{Binding Brush}" Cursor="Hand"
+                                                    Click="PickColor_Click" Tag="{Binding}" ToolTip="Pick a colour">
+                                                <Button.Template>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" BorderThickness="1"
+                                                                BorderBrush="{DynamicResource BorderStrong}" />
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsMouseOver" Value="True">
+                                                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}" />
+                                                                <Setter TargetName="Bd" Property="BorderThickness" Value="2" />
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Button.Template>
+                                            </Button>
+                                            <TextBox x:Name="HexBox" Width="100" FontFamily="Consolas" VerticalAlignment="Center"
+                                                     Text="{Binding Hex, UpdateSourceTrigger=PropertyChanged}" ToolTip="Hex colour, e.g. #2F6B4F" />
+                                            <TextBlock Text="{Binding Help}" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="12,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <DataTemplate.Triggers>
+                                            <DataTrigger Binding="{Binding IsValid}" Value="False">
+                                                <Setter TargetName="HexBox" Property="BorderBrush" Value="{DynamicResource Danger}" />
+                                            </DataTrigger>
+                                        </DataTemplate.Triggers>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                            <TextBlock x:Name="EditorError" Foreground="{DynamicResource Danger}" Margin="0,8,0,0" Visibility="Collapsed" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                <Button Content="Save theme" Style="{StaticResource PrimaryButton}" Click="SaveCustom_Click"
+                                        ToolTip="Save this theme under My themes and use it" />
+                                <Button Content="Cancel" Click="CancelCustom_Click" ToolTip="Discard changes and go back to the previous theme" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
             </Border>
 
-            <!-- Text size -->
+            <!-- Text & font -->
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Text size" Style="{StaticResource CardTitle}" />
+                    <TextBlock Text="Text &amp; font" Style="{StaticResource CardTitle}" />
                     <TextBlock Text="Zoom the whole app anytime with Ctrl + Plus, Ctrl + Minus or Ctrl + 0." Style="{StaticResource StatusLine}" Margin="0,2,0,14" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBlock Text="Font" Style="{StaticResource FieldLabel}" Width="80" VerticalAlignment="Center" />
+                        <ComboBox x:Name="FontBox" Width="380" SelectionChanged="Font_Changed"
+                                  ToolTip="Font used for all text in the app. Only fonts installed on this PC are listed.">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Name}" FontFamily="{Binding Family}" FontSize="14" />
+                                        <TextBlock Text="{Binding Note}" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Size" Style="{StaticResource FieldLabel}" Width="80" />
                         <ListBox x:Name="ScaleBox" Style="{StaticResource ChipList}" SelectionChanged="Scale_Changed">
