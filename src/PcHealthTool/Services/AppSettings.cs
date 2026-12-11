@@ -27,6 +27,10 @@ public sealed class AppSettings
     public double TextScale { get; set; } = 1.0;
     public string FontFamily { get; set; } = FontManager.DefaultFont;
     public bool ShowHoverHelp { get; set; } = true;
+    public bool InstallPromptDismissed { get; set; }
+    public double WindowWidth { get; set; }
+    public double WindowHeight { get; set; }
+    public bool? WindowMaximized { get; set; }
     public List<CustomThemeData> CustomThemes { get; set; } = [];
 
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };

@@ -157,7 +157,7 @@ public partial class NetworkView : UserControl
     {
         if (_syncing) return;
         using var key = Registry.CurrentUser.CreateSubKey(RunKey, writable: true);
-        if (StartWithWindowsBox.IsChecked == true) key.SetValue(RunValue, $"\"{Environment.ProcessPath}\" --tray");
+        if (StartWithWindowsBox.IsChecked == true) key.SetValue(RunValue, $"\"{(AppInstaller.IsInstalled ? AppInstaller.InstalledExe : Environment.ProcessPath)}\" --tray");
         else key.DeleteValue(RunValue, throwOnMissingValue: false);
     }
 

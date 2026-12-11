@@ -46,12 +46,7 @@ internal sealed class TrayIcon : IDisposable
 
     public void ShowInfo(string title, string text) => _icon.ShowBalloonTip(4000, title, text, Forms.ToolTipIcon.Info);
 
-    private void ShowWindow()
-    {
-        _window.Show();
-        if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
-        _window.Activate();
-    }
+    private static void ShowWindow() => App.ShowMainWindow();
 
     private static void ToggleLogger()
     {

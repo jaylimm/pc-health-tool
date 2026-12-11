@@ -16,6 +16,12 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        if (e.Args.Contains("--uninstall"))
+        {
+            RunUninstall();
+            return;
+        }
+
         _singleInstance = new Mutex(true, @"Local\PcHealthTool.SingleInstance", out _ownsMutex);
         if (!_ownsMutex && e.Args.Contains("--restarted"))
         {
@@ -25,10 +31,15 @@ public partial class App : Application
         }
         if (!_ownsMutex)
         {
-            MessageBox.Show("PC Health Tool is already running. Look for its icon in the system tray.", "PC Health Tool");
+            // Already running (maybe hidden in the tray): ask it to show its window instead.
+            if (!e.Args.Contains("--tray") && EventWaitHandle.TryOpenExisting(ShowEventName, out var show))
+            {
+                using (show) show.Set();
+            }
             Shutdown();
             return;
         }
+        ListenForShowRequests();
 
         DispatcherUnhandledException += OnUnhandledException;
 
@@ -49,8 +60,77 @@ public partial class App : Application
         if (!e.Args.Contains("--tray")) window.Show();
     }
 
+    private const string ShowEventName = @"Local\PcHealthTool.Show";
+    private EventWaitHandle? _showEvent;
+
+    private void ListenForShowRequests()
+    {
+        _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                while (_showEvent.WaitOne()) Dispatcher.BeginInvoke(ShowMainWindow);
+            }
+            catch (ObjectDisposedException) { /* app is closing */ }
+        }) { IsBackground = true, Name = "Show requests" };
+        thread.Start();
+    }
+
+    /// <summary>Shows, restores and brings the main window to the front (from the tray or another launch).</summary>
+    public static void ShowMainWindow()
+    {
+        if (Current?.MainWindow is not { } window) return;
+        window.Show();
+        if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
+        window.Activate();
+        // Windows only lets the foreground app take focus; briefly going topmost brings the window up anyway.
+        window.Topmost = true;
+        window.Topmost = false;
+        window.Focus();
+    }
+
+    private void RunUninstall()
+    {
+        ConfirmAndUninstall();
+        Shutdown();
+    }
+
+    /// <summary>Asks, then uninstalls. Returns true when the app was removed (the caller should exit).</summary>
+    public static bool ConfirmAndUninstall()
+    {
+        var answer = MessageBox.Show(
+            "Uninstall PC Health Tool?\n\nThis removes the app, its Start menu and desktop shortcuts and its \"Start with Windows\" entry. Changes you made with the app stay as they are.\n\nAlso delete its settings, change history and Ethernet log?\n\nYes = remove app and data\nNo = remove app, keep data\nCancel = don't uninstall",
+            "Uninstall PC Health Tool", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.No);
+        if (answer == MessageBoxResult.Cancel) return false;
+        try
+        {
+            // A running copy (e.g. the tray logger) would keep the files locked.
+            foreach (var p in System.Diagnostics.Process.GetProcessesByName("PcHealthTool"))
+            {
+                using (p)
+                {
+                    try
+                    {
+                        if (p.Id != Environment.ProcessId && AppInstaller.PathsEqual(p.MainModule?.FileName ?? "", AppInstaller.InstalledExe)) p.Kill();
+                    }
+                    catch (Exception) { /* elevated or already gone */ }
+                }
+            }
+            AppInstaller.Uninstall(deleteData: answer == MessageBoxResult.Yes);
+            MessageBox.Show("PC Health Tool has been uninstalled.", "Uninstall PC Health Tool", MessageBoxButton.OK, MessageBoxImage.Information);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Uninstall failed", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
+        _showEvent?.Dispose();
         DropLogger.Dispose();
         Tray?.Dispose();
         if (_ownsMutex) _singleInstance?.ReleaseMutex();

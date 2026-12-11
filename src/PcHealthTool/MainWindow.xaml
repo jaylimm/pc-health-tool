@@ -5,10 +5,10 @@
         Title="PC Health Tool" Height="840" Width="1300" MinWidth="980" MinHeight="640"
         Background="{DynamicResource AppBackground}" FontFamily="{DynamicResource AppFont}" FontSize="14"
         Foreground="{DynamicResource TextPrimary}" WindowStartupLocation="CenterScreen"
-        TextOptions.TextFormattingMode="Display">
+        TextOptions.TextFormattingMode="Display" UseLayoutRounding="True" SnapsToDevicePixels="True">
     <Grid x:Name="Root">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="248" />
+            <ColumnDefinition x:Name="SidebarColumn" Width="248" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
@@ -19,9 +19,9 @@
                     <TextBlock Text="&#xE95E;" FontFamily="{StaticResource IconFont}" Foreground="{DynamicResource OnAccent}" FontSize="15"
                                HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
-                <TextBlock Text="PC Health" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,8,0" />
+                <TextBlock Text="PC Health" FontSize="16" FontWeight="SemiBold" TextOptions.TextFormattingMode="Ideal" VerticalAlignment="Center" Margin="10,0,8,0" />
                 <Border CornerRadius="9" Background="{DynamicResource ChipBackground}" Padding="7,1" VerticalAlignment="Center">
-                    <TextBlock Text="v0.5" FontSize="11" Foreground="{DynamicResource TextMuted}" />
+                    <TextBlock Text="v0.6" FontSize="11" Foreground="{DynamicResource TextMuted}" />
                 </Border>
             </StackPanel>
 
@@ -94,8 +94,8 @@
         <Border Grid.Column="1" Background="{DynamicResource ContentBackground}" BorderBrush="{DynamicResource BorderBrushLight}"
                 BorderThickness="1,1,0,0" CornerRadius="14,0,0,0" Margin="0,10,0,0">
             <DockPanel>
-                <DockPanel DockPanel.Dock="Top" Margin="40,26,36,18">
-                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <DockPanel x:Name="HeaderPanel" DockPanel.Dock="Top" Margin="40,26,36,18" SizeChanged="Header_SizeChanged">
+                    <StackPanel x:Name="StatsPanel" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
                         <Border CornerRadius="10" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderBrushLight}"
                                 BorderThickness="1" Padding="12,7" Margin="0,0,8,0" MinWidth="140">
                             <StackPanel>
@@ -104,6 +104,16 @@
                                     <TextBlock Text="CPU" Foreground="{DynamicResource TextMuted}" />
                                 </DockPanel>
                                 <ProgressBar x:Name="CpuBar" Height="4" Margin="0,6,0,0" Maximum="100" />
+                            </StackPanel>
+                        </Border>
+                        <Border x:Name="GpuBox" CornerRadius="10" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderBrushLight}"
+                                BorderThickness="1" Padding="12,7" Margin="0,0,8,0" MinWidth="140">
+                            <StackPanel>
+                                <DockPanel>
+                                    <TextBlock x:Name="GpuValue" DockPanel.Dock="Right" Text="–" FontWeight="SemiBold" Margin="12,0,0,0" />
+                                    <TextBlock Text="GPU" Foreground="{DynamicResource TextMuted}" />
+                                </DockPanel>
+                                <ProgressBar x:Name="GpuBar" Height="4" Margin="0,6,0,0" Maximum="100" />
                             </StackPanel>
                         </Border>
                         <Border CornerRadius="10" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderBrushLight}"
@@ -118,12 +128,33 @@
                         </Border>
                     </StackPanel>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock x:Name="PageTitle" FontSize="24" FontWeight="SemiBold" />
-                        <TextBlock x:Name="PageSubtitle" Foreground="{DynamicResource TextMuted}" Margin="0,3,0,0" />
+                        <TextBlock x:Name="PageTitle" FontSize="24" FontWeight="SemiBold" TextOptions.TextFormattingMode="Ideal" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="PageSubtitle" Foreground="{DynamicResource TextMuted}" Margin="0,3,16,0" TextWrapping="Wrap" />
                     </StackPanel>
                 </DockPanel>
 
-                <Grid x:Name="Pages" Margin="40,0,36,20">
+                <Border x:Name="InstallBanner" DockPanel.Dock="Top" Margin="40,0,36,14" Padding="16,10" CornerRadius="10" Visibility="Collapsed"
+                        Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource Accent}" BorderThickness="1">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="Install" Style="{StaticResource PrimaryButton}" Click="InstallBanner_Install"
+                                    ToolTip="Adds PC Health Tool to the Start menu and your desktop, like a normal app. No administrator needed." />
+                            <Button Content="Not now" Click="InstallBanner_Dismiss" Margin="0"
+                                    ToolTip="Hide this. You can install anytime from Settings → App." />
+                        </StackPanel>
+                        <TextBlock Text="&#xE7B8;" FontFamily="{StaticResource IconFont}" FontSize="18" Foreground="{DynamicResource AccentText}"
+                                   VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="Install PC Health Tool as an app?" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}" />
+                            <TextBlock Text="Open it from the Start menu or a desktop shortcut instead of finding this .exe each time." TextWrapping="Wrap"
+                                       Foreground="{DynamicResource AccentText}" FontSize="12.5" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <ScrollViewer x:Name="PageScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
+                              SizeChanged="PageScroller_SizeChanged">
+                <Grid x:Name="Pages" Margin="40,0,36,20" VerticalAlignment="Top">
                     <views:ProcessesView />
                     <views:StartupView Visibility="Collapsed" />
                     <views:NetworkView Visibility="Collapsed" />
@@ -132,7 +163,16 @@
                     <views:HistoryView Visibility="Collapsed" />
                     <views:SettingsView Visibility="Collapsed" />
                 </Grid>
+                </ScrollViewer>
             </DockPanel>
+        </Border>
+        <!-- Short confirmation for keyboard shortcuts -->
+        <Border x:Name="Toast" Grid.ColumnSpan="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,28"
+                Padding="16,9" CornerRadius="10" Background="{DynamicResource TextPrimary}" Visibility="Collapsed" IsHitTestVisible="False">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="14" ShadowDepth="3" Opacity="0.22" Direction="270" />
+            </Border.Effect>
+            <TextBlock x:Name="ToastText" Foreground="{DynamicResource ContentBackground}" FontWeight="SemiBold" />
         </Border>
     </Grid>
 </Window>

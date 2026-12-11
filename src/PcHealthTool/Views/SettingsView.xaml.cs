@@ -60,7 +60,7 @@ public partial class SettingsView : UserControl
             new Shortcut("Ctrl+1 … 7", "Go to a page (in sidebar order)"),
             new Shortcut("Ctrl+,", "Open Settings"),
             new Shortcut("Ctrl+F", "Search on the current page"),
-            new Shortcut("F5", "Refresh / run the scan on this page"),
+            new Shortcut("F5 or Ctrl+R", "Refresh / run the scan on this page"),
             new Shortcut("Ctrl + / Ctrl −", "Bigger / smaller text"),
             new Shortcut("Ctrl+0", "Reset text size"),
         };
@@ -123,7 +123,80 @@ public partial class SettingsView : UserControl
         var font = FontManager.Resolve(s.FontFamily, FontManager.Available);
         FontBox.SelectedItem = FontManager.Available.First(f => f.Name == font);
         PreviewInfo.Text = $"{current.Name} · {font} · {s.TextScale:P0}";
+        SyncInstall();
         _syncing = was;
+    }
+
+    private void SyncInstall()
+    {
+        var was = _syncing;
+        _syncing = true;
+        bool installed = AppInstaller.IsInstalled;
+        InstallStatus.Text = installed
+            ? (AppInstaller.IsRunningInstalled
+                ? $"Installed for your account in {AppInstaller.InstallDir}. Find it in the Start menu; remove it here or in Windows Settings → Apps."
+                : $"Installed in {AppInstaller.InstallDir}, but you're running another copy ({AppInstaller.CurrentExe}). Install again to update the installed app with this version.")
+            : AppInstaller.CanInstallFromHere
+                ? $"Not installed. Running from {AppInstaller.CurrentExe}. Install to open it from the Start menu or a desktop shortcut."
+                : "Developer build: install from the published PcHealthTool.exe.";
+        InstallButton.Content = installed ? "Update installed app" : "Install as an app";
+        InstallButton.Visibility = AppInstaller.CanInstallFromHere && !AppInstaller.IsRunningInstalled ? Visibility.Visible : Visibility.Collapsed;
+        UninstallButton.Visibility = OpenInstallButton.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
+        DesktopShortcutBox.IsChecked = AppInstaller.HasDesktopShortcut;
+        _syncing = was;
+    }
+
+    /// <summary>Installs, then offers to switch to the installed copy. Returns true when this process is closing.</summary>
+    public static bool InstallApp(bool desktopShortcut)
+    {
+        try
+        {
+            AppInstaller.Install(desktopShortcut || AppInstaller.HasDesktopShortcut);
+        }
+        catch (Exception ex)
+        {
+            Ui.Error(ex.Message, "Couldn't install");
+            return false;
+        }
+
+        var answer = MessageBox.Show(
+            $"PC Health Tool is installed. Open it from the Start menu{(AppInstaller.HasDesktopShortcut ? " or the desktop shortcut" : "")}.{Environment.NewLine}{Environment.NewLine}" +
+            "Switch to the installed app now? This window closes and the installed app opens. The downloaded .exe is no longer needed, so you can delete it.",
+            "Installed", MessageBoxButton.YesNo, MessageBoxImage.Information);
+        if (answer != MessageBoxResult.Yes) return false;
+
+        // "--restarted" makes the new copy wait until this one has exited (only one copy runs at a time).
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(AppInstaller.InstalledExe, "--restarted") { UseShellExecute = true });
+        Application.Current.Shutdown();
+        return true;
+    }
+
+    private void Install_Click(object sender, RoutedEventArgs e)
+    {
+        if (!InstallApp(desktopShortcut: true)) SyncInstall();
+    }
+
+    private void Uninstall_Click(object sender, RoutedEventArgs e)
+    {
+        if (!App.ConfirmAndUninstall()) return;
+        if (AppInstaller.IsRunningInstalled) Application.Current.Shutdown();
+        else SyncInstall();
+    }
+
+    private void OpenInstallFolder_Click(object sender, RoutedEventArgs e) => Ui.Open(AppInstaller.InstallDir);
+
+    private void DesktopShortcut_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_syncing) return;
+        try
+        {
+            AppInstaller.SetDesktopShortcut(DesktopShortcutBox.IsChecked == true);
+        }
+        catch (Exception ex)
+        {
+            Ui.Error(ex.Message);
+        }
+        SyncInstall();
     }
 
     private void GalleryFilter_Changed(object sender, SelectionChangedEventArgs e)

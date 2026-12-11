@@ -2,8 +2,8 @@
 
 A Windows desktop app (C# / WPF, .NET 10) for checking your PC's health and fixing common problems safely:
 
-- **Processes**: live CPU/RAM per app, one-click **End task**, and a **Quiet mode** list that ends several apps at once. Sort by CPU or memory (high to low or low to high), name or process count. Filter to apps you can end, protected Windows processes, your Quiet mode list, or apps using CPU right now, and by safety label.
-- **Startup & background**: finds everything that launches apps on its own (startup apps, Startup folder, Store apps such as Copilot, scheduled tasks, services) and lets you disable them. Filter by type (each type shows its item count), status (enabled/disabled) and safety, and sort by name, status or publisher.
+- **Processes**: live CPU/RAM per app (overall CPU, GPU and memory use are always shown top right), one-click **End task**, and a **Quiet mode** list that ends several apps at once. Sort by CPU or memory (high to low or low to high), name or process count. Filter to apps you can end, protected Windows processes, your Quiet mode list, or apps using CPU right now, and by safety label.
+- **Startup & background**: finds everything that launches apps on its own (startup apps, Startup folder, Store apps such as Copilot, scheduled tasks, services) and lets you disable them. It lists things *set to start automatically*, not running processes (those are on the Processes page). Windows' own scheduled tasks and services are hidden unless you tick **Include Microsoft / Windows**, and they're Locked. Disabling a service sets it to Manual, so apps can still start it when they need it. Filter by type (each type shows its item count), status (enabled/disabled) and safety, and sort by name, status or publisher.
 - **Network**: diagnoses Ethernet/Wi-Fi problems, including Ethernet power-saving settings that cause random disconnects. Also has a connection quality test and a background **Ethernet drop logger**.
 - **Drivers**: flags problem devices and old drivers, and asks Windows Update for driver updates. Filter installed drivers by flagged/important/all and by category (sound, display, network, peripherals and more), search them, and sort by date, name, category or provider.
 - **Health check**: storage, disk health, junk file sizes, crashes, Windows Update status, boot time, system file checks, and an HTML report export.
@@ -38,14 +38,17 @@ The labels come from simple keyword rules ([SafetyAdvisor.cs](src/PcHealthTool/S
 - **Text size**: 90–140%, which scales the whole window. Text stays sharp at every size, and the app is per-monitor DPI aware, so it isn't blurry on high-DPI laptop screens.
 - **Follow Windows light or dark mode**: switches between Matcha & Washi and Matcha Night automatically.
 - **Show help when hovering**: turns the explanations on or off.
+- **App**: install PC Health Tool as an app, add or remove the desktop shortcut, or uninstall (see [Run it](#run-it)).
 
 | Shortcut | Action |
 |---|---|
 | `Ctrl+1` … `Ctrl+7` | Go to a page in sidebar order |
 | `Ctrl+,` | Open Settings |
 | `Ctrl+F` | Search on the current page |
-| `F5` | Refresh or run the scan on the current page |
+| `F5` or `Ctrl+R` | Refresh or run the scan on the current page (on laptops F5 may need the Fn key) |
 | `Ctrl +` / `Ctrl −` / `Ctrl+0` | Bigger / smaller / reset text size |
+
+Each shortcut shows a short message at the bottom of the window, also when there's nothing to do (for example `Ctrl+F` on a page without a search box).
 
 Unexpected errors are written to `%LOCALAPPDATA%\PcHealthTool\error.log`.
 
@@ -53,11 +56,15 @@ Unexpected errors are written to `%LOCALAPPDATA%\PcHealthTool\error.log`.
 
 ## Run it
 
-Copy `publish\PcHealthTool.exe` to any Windows 10/11 x64 PC and double-click it. Nothing needs to be installed; .NET is bundled in the file.
+Copy `publish\PcHealthTool.exe` to any Windows 10/11 x64 PC and double-click it. .NET is bundled in the file.
+
+**Install it as an app (recommended).** The first time, a banner offers **Install** (or use **Settings → App → Install as an app**). This copies the exe to `%LOCALAPPDATA%\Programs\PC Health Tool`, adds it to the Start menu and the desktop, and lists it in Windows **Settings → Apps** so it can be uninstalled like any app. It installs for your account only and doesn't need administrator rights. Afterwards you can delete the downloaded exe. To update, run a newer `PcHealthTool.exe` and click **Update installed app** in Settings. Uninstalling asks whether to keep your settings and logs.
+
+Opening the app again while it's already running (for example from the tray) brings the existing window to the front. On small screens it opens maximized, and it remembers its size.
 
 - Windows SmartScreen may warn because the file isn't code-signed. Click **More info → Run anyway**.
 - It starts as a normal user. Click **Restart as administrator** (bottom of the sidebar) for actions that need admin: services, adapter settings, renewing the IP address, boot report, disk wear, `DISM`/`sfc` checks.
-- Command-line option: `--tray` starts it hidden in the system tray. "Start with Windows" uses this.
+- Command-line options: `--tray` starts it hidden in the system tray ("Start with Windows" uses this); `--uninstall` removes the installed app.
 
 ## What each action does, and its risk
 
@@ -86,7 +93,7 @@ Drivers are **never installed automatically**; the app shows where to get them s
 
 ## Data stored
 
-All data stays in `%LOCALAPPDATA%\PcHealthTool\`: `settings.json` (theme, your own themes, font, text size, Quiet mode list…), `actions.json` (change history), `ethernet-log.csv`, and `error.log` if something goes wrong. HTML reports are saved to your Documents folder.
+All data stays in `%LOCALAPPDATA%\PcHealthTool\`: `settings.json` (theme, your own themes, font, text size, window size, Quiet mode list…), `actions.json` (change history), `ethernet-log.csv`, and `error.log` if something goes wrong. HTML reports are saved to your Documents folder.
 
 ## Build from source
 

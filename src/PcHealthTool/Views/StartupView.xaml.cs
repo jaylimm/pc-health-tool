@@ -108,16 +108,18 @@ public partial class StartupView : UserControl
     private void UpdateButtons()
     {
         var s = Selected;
-        bool toggleable = s is not null && s.Source != StartupSource.Service && !s.IsLocked;
+        bool toggleable = s is not null && !s.IsLocked;
+        bool service = s?.Source == StartupSource.Service;
         DisableButton.IsEnabled = toggleable && s!.Enabled;
         EnableButton.IsEnabled = toggleable && !s!.Enabled;
-        ServiceManualButton.IsEnabled = s is { Source: StartupSource.Service, IsLocked: false, Enabled: true };
+        DisableButton.Content = service ? "Disable (set to Manual)" : "Disable";
+        EnableButton.Content = service ? "Enable (set to Automatic)" : "Enable";
         if (s is { Source: StartupSource.Service, IsLocked: true })
             StatusText.Text = "Microsoft/Windows services are protected and can't be changed here.";
         else if (s is { IsLocked: true })
             StatusText.Text = "This item is controlled by a policy and can't be changed.";
         else if (s is not null)
-            StatusText.Text = $"{s.Safety.Label}: {s.Safety.Reason}";
+            StatusText.Text = $"{s.Safety.Label}: {s.Safety.Reason}" + (s.Enabled ? "" : " · Already disabled; use Enable to undo.");
     }
 
     private void Filter_Changed(object sender, SelectionChangedEventArgs e) => RefreshFilter();
@@ -150,6 +152,11 @@ public partial class StartupView : UserControl
     private async Task SetEnabledAsync(bool enable)
     {
         if (Selected is not { } item) return;
+        if (item.Source == StartupSource.Service)
+        {
+            await SetServiceAsync(item, enable);
+            return;
+        }
         if (item.NeedsAdmin && !Ui.EnsureAdmin($"Changing \"{item.Name}\" (it applies to all users)")) return;
 
         var risk = (RiskLevel)Math.Max((int)(item.Source == StartupSource.ScheduledTask ? RiskLevel.Medium : RiskLevel.Low), enable ? (int)RiskLevel.Low : (int)item.Safety.Risk);
@@ -184,17 +191,28 @@ public partial class StartupView : UserControl
         UpdateButtons();
     }
 
-    private async void ServiceManual_Click(object sender, RoutedEventArgs e)
+    private async Task SetServiceAsync(StartupItem item, bool enable)
     {
-        if (Selected is not { Source: StartupSource.Service, IsLocked: false } item) return;
+        if (item.IsLocked) return;
         if (!Ui.EnsureAdmin("Changing a service")) return;
-        var msg = $"Set \"{item.Name}\" to Manual?{Environment.NewLine}{Environment.NewLine}" +
+        string msg;
+        RiskLevel risk;
+        if (enable)
+        {
+            msg = $"Set \"{item.Name}\" to Automatic?{Environment.NewLine}{Environment.NewLine}It will start with Windows again. Undo anytime in Change history.";
+            risk = RiskLevel.Low;
+        }
+        else
+        {
+            msg = $"Set \"{item.Name}\" to Manual?{Environment.NewLine}{Environment.NewLine}" +
                   "It won't start automatically with Windows anymore; apps can still start it when they need it. " +
                   "Some apps (VPN, antivirus, printer, audio or hardware tools) may stop working properly until it's started. " +
-                  "Undo anytime in Change history.";
-        msg += $"{Environment.NewLine}{Environment.NewLine}Safety: {item.Safety.Label} — {item.Safety.Reason}";
-        if (!Ui.Confirm("Set service to Manual", msg, item.Safety.Level == SafetyLevel.Avoid ? RiskLevel.High : RiskLevel.Medium)) return;
-        if (await Ui.RunAsync(() => Task.Run(() => StartupManager.ChangeServiceStartMode(item.ServiceName, "Manual"))))
+                  "Nothing is uninstalled. Undo anytime in Change history." +
+                  $"{Environment.NewLine}{Environment.NewLine}Safety: {item.Safety.Label} — {item.Safety.Reason}";
+            risk = item.Safety.Level == SafetyLevel.Avoid ? RiskLevel.High : RiskLevel.Medium;
+        }
+        if (!Ui.Confirm(enable ? "Set service to Automatic" : "Set service to Manual", msg, risk)) return;
+        if (await Ui.RunAsync(() => Task.Run(() => StartupManager.ChangeServiceStartMode(item.ServiceName, enable ? "Automatic" : "Manual"))))
             await LoadAsync();
     }
 }

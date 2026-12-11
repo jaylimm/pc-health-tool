@@ -330,6 +330,22 @@ public class ThemeAndCategoryTests
     }
 
     [Fact]
+    public void Gpu_SumsEachEngineAcrossApps_AndTakesTheBusiest()
+    {
+        var values = new[]
+        {
+            ("pid_100_luid_0x00000000_0x0002368B_phys_0_eng_0_engtype_3D", 30.0),
+            ("pid_200_luid_0x00000000_0x0002368B_phys_0_eng_0_engtype_3D", 25.0),
+            ("pid_100_luid_0x00000000_0x0002368B_phys_0_eng_2_engtype_Copy", 40.0),
+            ("pid_300_luid_0x00000000_0x0002368B_phys_0_eng_0_engtype_3D", double.NaN),
+            ("not a gpu instance", 99.0),
+        };
+        Assert.Equal(55, GpuMonitor.Aggregate(values));
+        Assert.Equal(100, GpuMonitor.Aggregate([("pid_1_luid_0x0_0x1_phys_0_eng_0_engtype_3D", 70.0), ("pid_2_luid_0x0_0x1_phys_0_eng_0_engtype_3D", 60.0)]));
+        Assert.Equal(0, GpuMonitor.Aggregate([]));
+    }
+
+    [Fact]
     public void Fonts_OnlyOfferInstalled_AndFallBackToDefault()
     {
         var available = FontManager.Filter(["Arial", "verdana"]);

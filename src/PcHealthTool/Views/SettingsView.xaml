@@ -67,7 +67,7 @@
     </UserControl.Resources>
 
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="0,0,12,0" MaxWidth="1060" HorizontalAlignment="Left">
+        <StackPanel Margin="0,0,12,0">
 
             <!-- Theme -->
             <Border Style="{StaticResource Card}">
@@ -239,6 +239,30 @@
                         <StackPanel>
                             <TextBlock Text="Show help when hovering" />
                             <TextBlock Text="Short explanations appear when you rest the mouse on buttons and filters" FontSize="12" Foreground="{DynamicResource TextMuted}" />
+                        </StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- App install -->
+            <Border Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="App" Style="{StaticResource CardTitle}" />
+                    <TextBlock x:Name="InstallStatus" Style="{StaticResource StatusLine}" TextWrapping="Wrap" Margin="0,2,0,12" />
+                    <WrapPanel>
+                        <Button x:Name="InstallButton" Content="Install as an app" Style="{StaticResource PrimaryButton}" Click="Install_Click" Margin="0,0,8,6"
+                                ToolTip="Copies PC Health Tool to your user's Programs folder and adds it to the Start menu and Apps &amp; features. No administrator needed." />
+                        <Button x:Name="UninstallButton" Content="Uninstall…" Click="Uninstall_Click" Margin="0,0,8,6"
+                                ToolTip="Removes the app, its shortcuts and its Start with Windows entry. You choose whether to keep your settings and logs." />
+                        <Button Content="Open install folder" x:Name="OpenInstallButton" Click="OpenInstallFolder_Click" Margin="0,0,8,6"
+                                ToolTip="Opens the folder the installed app lives in" />
+                    </WrapPanel>
+                    <DockPanel Margin="0,6,0,0">
+                        <CheckBox x:Name="DesktopShortcutBox" DockPanel.Dock="Right" Margin="0" Checked="DesktopShortcut_Changed" Unchecked="DesktopShortcut_Changed"
+                                  ToolTip="Add or remove the PC Health Tool icon on your desktop" />
+                        <StackPanel>
+                            <TextBlock Text="Desktop shortcut" />
+                            <TextBlock Text="An icon on your desktop that opens PC Health Tool" FontSize="12" Foreground="{DynamicResource TextMuted}" />
                         </StackPanel>
                     </DockPanel>
                 </StackPanel>

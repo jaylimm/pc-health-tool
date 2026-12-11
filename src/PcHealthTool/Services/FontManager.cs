@@ -49,6 +49,8 @@ public static class FontManager
     public static string Resolve(string? name, IReadOnlyList<FontChoice> available) =>
         available.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase))?.Name ?? DefaultFont;
 
+    public static event Action? Changed;
+
     /// <summary>Sets the font and tooltip size resources used across the app.</summary>
     public static void Apply(string? name, double scale)
     {
@@ -56,5 +58,6 @@ public static class FontManager
         resources["AppFont"] = new FontFamily(Resolve(name, Available));
         // Tooltips open in their own popup window, so the page zoom doesn't reach them.
         resources["ToolTipFontSize"] = Math.Round(13 * scale, 1);
+        Changed?.Invoke();
     }
 }

@@ -56,6 +56,7 @@ public partial class DriversView : UserControl
             _chips.Add(new CategoryChip(DriverCategories.Other, "Device classes that don't fit the other groups"));
         CategoryBox.ItemsSource = _chips;
         CategoryBox.SelectedIndex = 0;
+        CategoryLabel.Visibility = _drivers.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void ApplyFilter()
