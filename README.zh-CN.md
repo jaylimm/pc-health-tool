@@ -98,3 +98,7 @@ src/PcHealthTool/
   Models/        检查结果和修复定义
 tests/PcHealthTool.Tests/   单元测试
 ```
+
+### 发布新版本
+
+GitHub Actions（[release.yml](.github/workflows/release.yml)）会对每次推送到 `main` 的代码进行构建和测试。要发布新版本，只需提高 [PcHealthTool.csproj](src/PcHealthTool/PcHealthTool.csproj) 中的 `<Version>`（例如 `0.7.0` → `0.8.0`）并推送。工作流会自动生成 `PcHealthTool.exe`，并根据提交记录创建 `v0.8.0` 版本。开启了自动检查更新的应用会在一天内提示更新。没有修改版本号的推送只会构建和测试。

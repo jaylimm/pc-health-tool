@@ -100,3 +100,7 @@ tests/PcHealthTool.Tests/   unit tests
 ```
 
 To add or fix a translation, edit the matching `Localization\zh-CN.*.json` file. In code, wrap visible text in `L.T("…")`, or `L.F("… {0}", value)` when it includes values; text written in XAML is translated automatically. `dotnet test` fails if any visible text has no translation.
+
+### Releasing
+
+GitHub Actions ([release.yml](.github/workflows/release.yml)) builds and tests every push to `main`. To ship a new version, raise `<Version>` in [PcHealthTool.csproj](src/PcHealthTool/PcHealthTool.csproj) (for example `0.7.0` → `0.8.0`) and push. The workflow then publishes `PcHealthTool.exe` and creates the `v0.8.0` release with notes from the commits. Installed apps with update checks on offer it within a day. Pushes that don't change the version only build and test.
