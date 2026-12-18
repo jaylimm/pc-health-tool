@@ -18,20 +18,20 @@ public static class FontManager
 
     public static readonly FontChoice[] Candidates =
     [
-        new(DefaultFont, "Windows standard · default"),
-        new("Segoe UI Variable Text", "Windows 11 · smooth and modern"),
-        new("Aptos", "New Office font · friendly"),
-        new("Calibri", "Office classic · compact"),
-        new("Arial", "Neutral and familiar"),
-        new("Verdana", "Wide letters · very readable on screens"),
-        new("Tahoma", "Narrow and crisp"),
-        new("Trebuchet MS", "Humanist · relaxed"),
-        new("Bahnschrift", "Geometric · clean"),
-        new("Corbel", "Soft and open"),
-        new("Candara", "Rounded and gentle"),
-        new("Georgia", "Serif · bookish"),
-        new("Sitka Text", "Serif · designed for screens"),
-        new("Microsoft YaHei UI", "Good for Chinese text"),
+        new(DefaultFont, L.T("Windows standard · default")),
+        new("Segoe UI Variable Text", L.T("Windows 11 · smooth and modern")),
+        new("Aptos", L.T("New Office font · friendly")),
+        new("Calibri", L.T("Office classic · compact")),
+        new("Arial", L.T("Neutral and familiar")),
+        new("Verdana", L.T("Wide letters · very readable on screens")),
+        new("Tahoma", L.T("Narrow and crisp")),
+        new("Trebuchet MS", L.T("Humanist · relaxed")),
+        new("Bahnschrift", L.T("Geometric · clean")),
+        new("Corbel", L.T("Soft and open")),
+        new("Candara", L.T("Rounded and gentle")),
+        new("Georgia", L.T("Serif · bookish")),
+        new("Sitka Text", L.T("Serif · designed for screens")),
+        new("Microsoft YaHei UI", L.T("Good for Chinese text")),
     ];
 
     private static IReadOnlyList<FontChoice>? _available;

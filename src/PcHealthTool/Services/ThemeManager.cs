@@ -16,9 +16,16 @@ public sealed class Theme
 
     public bool IsCustom => Group == ThemeManager.CustomGroup;
 
-    public string GroupLabel => Group.ToUpperInvariant();
+    public string GroupName => L.T(Group);
 
-    public override string ToString() => Name;
+    public string GroupLabel => GroupName.ToUpperInvariant();
+
+    /// <summary>Name shown in the UI. Built-in names are translated; the user's own names never are.</summary>
+    public string DisplayName => IsCustom ? Name : L.T(Name);
+
+    public string DisplaySubtitle => L.T(Subtitle);
+
+    public override string ToString() => DisplayName;
 
     // Brushes for the little preview card in Settings.
     public Brush SidebarBrush => Brush("AppBackground");
@@ -53,12 +60,12 @@ public sealed class CustomThemeData
     /// <summary>Editable base colours in display order: (property name, label, help).</summary>
     public static readonly (string Key, string Label, string Help)[] Fields =
     [
-        (nameof(Sidebar), "Sidebar", "Background behind the navigation on the left"),
-        (nameof(Content), "Page background", "Main page area; decides whether the theme counts as light or dark"),
-        (nameof(Surface), "Cards", "Cards, tables and input boxes"),
-        (nameof(Text), "Text", "Main text colour"),
-        (nameof(Muted), "Secondary text", "Hints, labels and less important text"),
-        (nameof(Accent), "Accent", "Buttons, selected items and highlights"),
+        (nameof(Sidebar), L.T("Sidebar"), L.T("Background behind the navigation on the left")),
+        (nameof(Content), L.T("Page background"), L.T("Main page area; decides whether the theme counts as light or dark")),
+        (nameof(Surface), L.T("Cards"), L.T("Cards, tables and input boxes")),
+        (nameof(Text), L.T("Text"), L.T("Main text colour")),
+        (nameof(Muted), L.T("Secondary text"), L.T("Hints, labels and less important text")),
+        (nameof(Accent), L.T("Accent"), L.T("Buttons, selected items and highlights")),
     ];
 
     public string Get(string key) => (string)typeof(CustomThemeData).GetProperty(key)!.GetValue(this)!;
@@ -161,7 +168,7 @@ public static class ThemeManager
     {
         var fallback = ToCustom(BuiltIn[0], "");
         string Pick(string key) => TryParseColor(d.Get(key), out _) ? d.Get(key) : fallback.Get(key);
-        return Simple(d.Id, string.IsNullOrWhiteSpace(d.Name) ? "My theme" : d.Name.Trim(), "", CustomGroup,
+        return Simple(d.Id, string.IsNullOrWhiteSpace(d.Name) ? L.T("My theme") : d.Name.Trim(), "", CustomGroup,
             Pick(nameof(d.Sidebar)), Pick(nameof(d.Content)), Pick(nameof(d.Surface)), Pick(nameof(d.Text)), Pick(nameof(d.Muted)), Pick(nameof(d.Accent)));
     }
 

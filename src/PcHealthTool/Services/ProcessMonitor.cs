@@ -26,7 +26,7 @@ public sealed class ProcessGroup : ObservableObject
 
     public string? ProtectedReason => ProtectedProcesses.Reason(Name);
     public bool IsProtected => ProtectedReason is not null;
-    public string ProtectedText => IsProtected ? "Protected" : "";
+    public string ProtectedText => IsProtected ? L.T("Protected") : "";
     public SafetyInfo Safety => SafetyAdvisor.ForProcess(Name, Description, Path, ProtectedReason);
 }
 
@@ -41,32 +41,32 @@ public static class ProtectedProcesses
 {
     private static readonly Dictionary<string, string> Reasons = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["Idle"] = "Windows kernel",
-        ["System"] = "Windows kernel",
-        ["Registry"] = "Windows kernel",
-        ["Secure System"] = "Windows kernel",
-        ["Memory Compression"] = "Windows memory manager",
-        ["smss"] = "Windows session manager",
-        ["csrss"] = "Critical Windows process (ending it crashes the PC)",
-        ["wininit"] = "Critical Windows process (ending it crashes the PC)",
-        ["winlogon"] = "Critical Windows process (signs you out)",
-        ["services"] = "Windows service controller",
-        ["lsass"] = "Windows security/login (ending it restarts the PC)",
-        ["LsaIso"] = "Windows credential guard",
-        ["svchost"] = "Hosts Windows services (use the Startup tab to manage services instead)",
-        ["dwm"] = "Draws your desktop and windows",
-        ["fontdrvhost"] = "Windows font driver",
-        ["sihost"] = "Windows shell infrastructure",
-        ["ctfmon"] = "Keyboard and text input",
-        ["audiodg"] = "Windows audio engine",
-        ["MsMpEng"] = "Microsoft Defender antivirus",
-        ["NisSrv"] = "Microsoft Defender network protection",
-        ["MpDefenderCoreService"] = "Microsoft Defender antivirus",
-        ["SecurityHealthService"] = "Windows Security",
-        ["SgrmBroker"] = "Windows System Guard",
-        ["spoolsv"] = "Windows printing",
-        ["WUDFHost"] = "Hardware driver host",
-        ["PcHealthTool"] = "This app",
+        ["Idle"] = L.T("Windows kernel"),
+        ["System"] = L.T("Windows kernel"),
+        ["Registry"] = L.T("Windows kernel"),
+        ["Secure System"] = L.T("Windows kernel"),
+        ["Memory Compression"] = L.T("Windows memory manager"),
+        ["smss"] = L.T("Windows session manager"),
+        ["csrss"] = L.T("Critical Windows process (ending it crashes the PC)"),
+        ["wininit"] = L.T("Critical Windows process (ending it crashes the PC)"),
+        ["winlogon"] = L.T("Critical Windows process (signs you out)"),
+        ["services"] = L.T("Windows service controller"),
+        ["lsass"] = L.T("Windows security/login (ending it restarts the PC)"),
+        ["LsaIso"] = L.T("Windows credential guard"),
+        ["svchost"] = L.T("Hosts Windows services (use the Startup tab to manage services instead)"),
+        ["dwm"] = L.T("Draws your desktop and windows"),
+        ["fontdrvhost"] = L.T("Windows font driver"),
+        ["sihost"] = L.T("Windows shell infrastructure"),
+        ["ctfmon"] = L.T("Keyboard and text input"),
+        ["audiodg"] = L.T("Windows audio engine"),
+        ["MsMpEng"] = L.T("Microsoft Defender antivirus"),
+        ["NisSrv"] = L.T("Microsoft Defender network protection"),
+        ["MpDefenderCoreService"] = L.T("Microsoft Defender antivirus"),
+        ["SecurityHealthService"] = L.T("Windows Security"),
+        ["SgrmBroker"] = L.T("Windows System Guard"),
+        ["spoolsv"] = L.T("Windows printing"),
+        ["WUDFHost"] = L.T("Hardware driver host"),
+        ["PcHealthTool"] = L.T("This app"),
     };
 
     public static string? Reason(string processName) => Reasons.GetValueOrDefault(processName);
@@ -158,7 +158,7 @@ public sealed class ProcessMonitor
     public static (int ended, List<string> errors) EndGroup(string name, IEnumerable<int> pids)
     {
         if (ProtectedProcesses.Reason(name) is { } reason)
-            return (0, [$"{name} is protected: {reason}"]);
+            return (0, [L.F("{0} is protected: {1}", name, reason)]);
 
         int ended = 0;
         var errors = new List<string>();
@@ -180,7 +180,7 @@ public sealed class ProcessMonitor
                 errors.Add($"PID {pid}: {ex.Message}");
             }
         }
-        if (ended > 0) ActionLog.Add(ActionKind.EndTask, $"Ended {ended} process(es) of {name}");
+        if (ended > 0) ActionLog.Add(ActionKind.EndTask, L.F("Ended {0} process(es) of {1}", ended, name));
         return (ended, errors);
     }
 

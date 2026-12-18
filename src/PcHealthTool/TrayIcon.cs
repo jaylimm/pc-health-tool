@@ -14,12 +14,12 @@ internal sealed class TrayIcon : IDisposable
     public TrayIcon(Window window)
     {
         _window = window;
-        _loggerItem = new Forms.ToolStripMenuItem("Ethernet drop logger", null, (_, _) => ToggleLogger());
+        _loggerItem = new Forms.ToolStripMenuItem(L.T("Ethernet drop logger"), null, (_, _) => ToggleLogger());
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Open PC Health Tool", null, (_, _) => ShowWindow());
+        menu.Items.Add(L.T("Open PC Health Tool"), null, (_, _) => ShowWindow());
         menu.Items.Add(_loggerItem);
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("Exit", null, (_, _) => Application.Current.Shutdown());
+        menu.Items.Add(L.T("Exit"), null, (_, _) => Application.Current.Shutdown());
         menu.Opening += (_, _) => _loggerItem.Checked = App.DropLogger.IsRunning;
 
         _icon = new Forms.NotifyIcon
@@ -38,7 +38,7 @@ internal sealed class TrayIcon : IDisposable
                 if (!entry.Details.Contains("initial state"))
                 {
                     Application.Current?.Dispatcher.BeginInvoke(() =>
-                        _icon.ShowBalloonTip(5000, "Ethernet dropped", $"{entry.Adapter}: {entry.Event} ({entry.Time:HH:mm:ss}). Logged for diagnosis.", Forms.ToolTipIcon.Warning));
+                        _icon.ShowBalloonTip(5000, L.T("Ethernet dropped"), L.F("{0}: {1} ({2:HH:mm:ss}). Logged for diagnosis.", entry.Adapter, entry.EventText, entry.Time), Forms.ToolTipIcon.Warning));
                 }
             }
         };

@@ -29,6 +29,6 @@ public static class DriverCategories
     public static string For(string deviceClass) =>
         ByClass.TryGetValue(deviceClass ?? "", out var category) ? category : Other;
 
-    /// <summary>All categories in display order, including "Other".</summary>
+    /// <summary>All categories in display order, including "Other". These English names are filter keys; translate with L.T only for display.</summary>
     public static IEnumerable<string> Ordered => Map.Select(m => m.Category).Append(Other);
 }

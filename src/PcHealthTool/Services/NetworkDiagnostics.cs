@@ -28,8 +28,29 @@ public sealed class AdapterInfo
     public DateTime? DriverDate { get; init; }
 
     public string SpeedText => SpeedMbps <= 0 ? "" : SpeedMbps >= 1000 ? $"{SpeedMbps / 1000.0:0.#} Gbps" : $"{SpeedMbps} Mbps";
-    public string TypeText => IsEthernet ? "Ethernet" : IsWifi ? "Wi-Fi" : "Other";
+    public string TypeText => IsEthernet ? L.T("Ethernet") : IsWifi ? "Wi-Fi" : L.T("Other");
     public string DriverText => DriverDate is null ? DriverVersion : $"{DriverVersion} ({DriverDate:yyyy-MM-dd})";
+
+    /// <summary>Status for display; <see cref="Status"/> stays English because code compares it.</summary>
+    public string StatusText => Status switch
+    {
+        "Disabled / disconnected" => L.T("Disabled / disconnected"),
+        "Connecting" => L.T("Connecting"),
+        "Connected" => L.T("Connected"),
+        "Disconnecting" => L.T("Disconnecting"),
+        "Hardware not present" => L.T("Hardware not present"),
+        "Hardware disabled" => L.T("Hardware disabled"),
+        "Hardware malfunction" => L.T("Hardware malfunction"),
+        "Cable unplugged" => L.T("Cable unplugged"),
+        "Authenticating" => L.T("Authenticating"),
+        "Authentication succeeded" => L.T("Authentication succeeded"),
+        "Authentication failed" => L.T("Authentication failed"),
+        "Invalid address" => L.T("Invalid address"),
+        "Credentials required" => L.T("Credentials required"),
+        "Disabled" => L.T("Disabled"),
+        _ when Status.StartsWith("Status ", StringComparison.Ordinal) => L.F("Status {0}", Status["Status ".Length..]),
+        _ => Status,
+    };
 }
 
 public sealed record LinkEvent(DateTime Time, string Source, int EventId, string Message);
@@ -129,7 +150,7 @@ public static partial class NetworkDiagnostics
 
     public static async Task<(List<AdapterInfo> adapters, List<Finding> findings, List<LinkEvent> events)> DiagnoseAsync()
     {
-        const string cat = "Network";
+        var cat = L.T("Network");
         var findings = new List<Finding>();
         var adapters = await Task.Run(GetAdapters);
         var ethernet = adapters.Where(a => a.IsEthernet).ToList();
@@ -137,7 +158,7 @@ public static partial class NetworkDiagnostics
 
         if (ethernet.Count == 0)
         {
-            findings.Add(new Finding { Category = cat, Severity = Severity.Info, Title = "No built-in Ethernet adapter found", Detail = "Only Wi-Fi or virtual adapters were detected. If you expected one, check Device Manager → Network adapters." });
+            findings.Add(new Finding { Category = cat, Severity = Severity.Info, Title = L.T("No built-in Ethernet adapter found"), Detail = L.T("Only Wi-Fi or virtual adapters were detected. If you expected one, check Device Manager → Network adapters.") });
         }
 
         foreach (var eth in ethernet)
@@ -146,20 +167,20 @@ public static partial class NetworkDiagnostics
             {
                 findings.Add(new Finding
                 {
-                    Category = cat, Severity = Severity.Critical, Title = $"\"{eth.Name}\" adapter is disabled",
-                    Detail = $"{eth.Description} is turned off in Windows. This matches the symptom \"Ethernet keeps disabling\".",
-                    FixSteps = ["Click the button below to turn it back on, or: Settings → Network & internet → Advanced network settings → Enable.", "Then check the power-saving findings below — they are the usual reason it switches off."],
+                    Category = cat, Severity = Severity.Critical, Title = L.F("\"{0}\" adapter is disabled", eth.Name),
+                    Detail = L.F("{0} is turned off in Windows. This matches the symptom \"Ethernet keeps disabling\".", eth.Description),
+                    FixSteps = [L.T("Click the button below to turn it back on, or: Settings → Network & internet → Advanced network settings → Enable."), L.T("Then check the power-saving findings below — they are the usual reason it switches off.")],
                     FixRisk = RiskLevel.Low, FixNeedsAdmin = true,
-                    Action = new FindingAction { Label = "Re-enable adapter", NeedsAdmin = true, Execute = () => Task.Run(() => EnableAdapter(eth.Id, eth.Name)) },
+                    Action = new FindingAction { Label = L.T("Re-enable adapter"), NeedsAdmin = true, Execute = () => Task.Run(() => EnableAdapter(eth.Id, eth.Name)) },
                 });
             }
             else if (eth.Status == "Cable unplugged")
             {
                 findings.Add(new Finding
                 {
-                    Category = cat, Severity = Severity.Warning, Title = $"\"{eth.Name}\": cable unplugged / no link",
-                    Detail = "Windows sees no link signal. If the cable is plugged in, the cable, the laptop port, or the router/switch port may be faulty.",
-                    FixSteps = ["Re-seat the cable at both ends (you should hear a click).", "Try a different cable and a different router port.", "If the link lights on the port stay off with a known-good cable, the port or adapter may be faulty."],
+                    Category = cat, Severity = Severity.Warning, Title = L.F("\"{0}\": cable unplugged / no link", eth.Name),
+                    Detail = L.T("Windows sees no link signal. If the cable is plugged in, the cable, the laptop port, or the router/switch port may be faulty."),
+                    FixSteps = [L.T("Re-seat the cable at both ends (you should hear a click)."), L.T("Try a different cable and a different router port."), L.T("If the link lights on the port stay off with a known-good cable, the port or adapter may be faulty.")],
                     FixRisk = RiskLevel.None,
                 });
             }
@@ -167,9 +188,9 @@ public static partial class NetworkDiagnostics
             {
                 findings.Add(new Finding
                 {
-                    Category = cat, Severity = Severity.Warning, Title = $"\"{eth.Name}\" linked at only {eth.SpeedText}",
-                    Detail = "Most laptops and routers support 1 Gbps. A lower link speed often means a damaged/old cable (Cat5) or a power-saving mode — both are linked to random disconnects.",
-                    FixSteps = ["Try a Cat5e or Cat6 cable.", "Disable Green Ethernet / Energy Efficient Ethernet (see below).", "Ignore this if your router/switch only supports 100 Mbps."],
+                    Category = cat, Severity = Severity.Warning, Title = L.F("\"{0}\" linked at only {1}", eth.Name, eth.SpeedText),
+                    Detail = L.T("Most laptops and routers support 1 Gbps. A lower link speed often means a damaged/old cable (Cat5) or a power-saving mode — both are linked to random disconnects."),
+                    FixSteps = [L.T("Try a Cat5e or Cat6 cable."), L.T("Disable Green Ethernet / Energy Efficient Ethernet (see below)."), L.T("Ignore this if your router/switch only supports 100 Mbps.")],
                     FixRisk = RiskLevel.None,
                 });
             }
@@ -180,9 +201,9 @@ public static partial class NetworkDiagnostics
             {
                 findings.Add(new Finding
                 {
-                    Category = cat, Severity = Severity.Warning, Title = $"Ethernet driver is from {date:yyyy-MM-dd}",
-                    Detail = $"{eth.Description}, driver {eth.DriverVersion}. Old network drivers (especially Realtek) are a common cause of random disconnects.",
-                    FixSteps = ["Check the Drivers tab → \"Check Windows Update for drivers\".", "Better: download the latest LAN driver from your laptop maker's support page (search your model + \"LAN driver\").", "Or from the chip maker: Realtek (realtek.com → PCIe GBE Family Controller) / Intel (Intel Driver & Support Assistant).", "Restart after installing."],
+                    Category = cat, Severity = Severity.Warning, Title = L.F("Ethernet driver is from {0:yyyy-MM-dd}", date),
+                    Detail = L.F("{0}, driver {1}. Old network drivers (especially Realtek) are a common cause of random disconnects.", eth.Description, eth.DriverVersion),
+                    FixSteps = [L.T("Check the Drivers tab → \"Check Windows Update for drivers\"."), L.T("Better: download the latest LAN driver from your laptop maker's support page (search your model + \"LAN driver\")."), L.T("Or from the chip maker: Realtek (realtek.com → PCIe GBE Family Controller) / Intel (Intel Driver & Support Assistant)."), L.T("Restart after installing.")],
                     FixRisk = RiskLevel.Medium, FixNeedsAdmin = true,
                 });
             }
@@ -192,17 +213,17 @@ public static partial class NetworkDiagnostics
         {
             findings.Add(new Finding
             {
-                Category = cat, Severity = Severity.Critical, Title = $"\"{apipa.Name}\" has no valid IP address (169.254.x.x)",
-                Detail = "The adapter could not get an address from your router (DHCP failed).",
-                FixSteps = ["Click \"Renew IP address\" below.", "Restart the router.", "Check the cable/port."],
+                Category = cat, Severity = Severity.Critical, Title = L.F("\"{0}\" has no valid IP address (169.254.x.x)", apipa.Name),
+                Detail = L.T("The adapter could not get an address from your router (DHCP failed)."),
+                FixSteps = [L.T("Click \"Renew IP address\" below."), L.T("Restart the router."), L.T("Check the cable/port.")],
                 FixRisk = RiskLevel.Low, FixNeedsAdmin = true,
-                Action = new FindingAction { Label = "Renew IP address", NeedsAdmin = true, ConfirmText = "Your connection drops for a few seconds.", Execute = RenewIpAsync },
+                Action = new FindingAction { Label = L.T("Renew IP address"), NeedsAdmin = true, ConfirmText = L.T("Your connection drops for a few seconds."), Execute = RenewIpAsync },
             });
         }
 
         if (active is null)
         {
-            findings.Add(new Finding { Category = cat, Severity = Severity.Critical, Title = "No connected network with a router (gateway)", Detail = "None of the adapters is connected to a network right now.", FixSteps = ["Plug in the Ethernet cable or connect to Wi-Fi, then run the diagnosis again."] });
+            findings.Add(new Finding { Category = cat, Severity = Severity.Critical, Title = L.T("No connected network with a router (gateway)"), Detail = L.T("None of the adapters is connected to a network right now."), FixSteps = [L.T("Plug in the Ethernet cable or connect to Wi-Fi, then run the diagnosis again.")] });
         }
         else
         {
@@ -211,7 +232,7 @@ public static partial class NetworkDiagnostics
 
         if (GetProxy() is { } proxy)
         {
-            findings.Add(new Finding { Category = cat, Severity = Severity.Info, Title = "A proxy server is configured", Detail = $"Proxy: {proxy}. A wrong or unreachable proxy makes websites fail even when the network is fine.", FixSteps = ["If you don't use a proxy: Settings → Network & internet → Proxy → turn off \"Use a proxy server\"."], FixRisk = RiskLevel.Low });
+            findings.Add(new Finding { Category = cat, Severity = Severity.Info, Title = L.T("A proxy server is configured"), Detail = L.F("Proxy: {0}. A wrong or unreachable proxy makes websites fail even when the network is fine.", proxy), FixSteps = [L.T("If you don't use a proxy: Settings → Network & internet → Proxy → turn off \"Use a proxy server\".")], FixRisk = RiskLevel.Low });
         }
 
         var events = await Task.Run(() => GetLinkEvents(ethernet, days: 14));
@@ -220,33 +241,33 @@ public static partial class NetworkDiagnostics
         {
             findings.Add(new Finding
             {
-                Category = cat, Severity = Severity.Warning, Title = $"{drops} Ethernet disconnect/reset events in the last 14 days",
-                Detail = "See the event history below for exact times. If they happen while you're actively using the PC (not after sleep), the cause is usually power saving (EEE/Green Ethernet), the driver, or the cable.",
-                FixSteps = ["Apply the power-saving fixes above.", "Update the Ethernet driver.", "Turn on the Ethernet drop logger to capture future drops with more detail.", "If drops continue with power saving off and a new driver, swap the cable and router port."],
+                Category = cat, Severity = Severity.Warning, Title = L.F("{0} Ethernet disconnect/reset events in the last 14 days", drops),
+                Detail = L.T("See the event history below for exact times. If they happen while you're actively using the PC (not after sleep), the cause is usually power saving (EEE/Green Ethernet), the driver, or the cable."),
+                FixSteps = [L.T("Apply the power-saving fixes above."), L.T("Update the Ethernet driver."), L.T("Turn on the Ethernet drop logger to capture future drops with more detail."), L.T("If drops continue with power saving off and a new driver, swap the cable and router port.")],
                 FixRisk = RiskLevel.Low,
             });
         }
 
         if (findings.All(f => f.Severity is Severity.Ok or Severity.Info))
-            findings.Insert(0, new Finding { Category = cat, Severity = Severity.Ok, Title = "No network problems found right now" });
+            findings.Insert(0, new Finding { Category = cat, Severity = Severity.Ok, Title = L.T("No network problems found right now") });
 
         return (adapters, findings, events);
     }
 
     private static async Task<List<Finding>> ConnectivityFindingsAsync(AdapterInfo active)
     {
-        const string cat = "Network";
+        var cat = L.T("Network");
         var findings = new List<Finding>();
         var gateway = active.Gateway.Split(", ")[0];
 
         var gw = await PingManyAsync(gateway, 4);
         if (gw.received == 0)
         {
-            findings.Add(new Finding { Category = cat, Severity = Severity.Critical, Title = $"Router ({gateway}) does not respond", Detail = "Your PC can't reach your own router. This is a local problem (cable, adapter, driver, or router).", FixSteps = ["Restart the router.", "Check the cable and try another port.", "Run the Connection quality test."], FixRisk = RiskLevel.None });
+            findings.Add(new Finding { Category = cat, Severity = Severity.Critical, Title = L.F("Router ({0}) does not respond", gateway), Detail = L.T("Your PC can't reach your own router. This is a local problem (cable, adapter, driver, or router)."), FixSteps = [L.T("Restart the router."), L.T("Check the cable and try another port."), L.T("Run the Connection quality test.")], FixRisk = RiskLevel.None });
         }
         else if (gw.received < 4)
         {
-            findings.Add(new Finding { Category = cat, Severity = Severity.Warning, Title = $"Router ({gateway}) dropped {4 - gw.received} of 4 pings", Detail = "Packet loss to your own router points to the local connection (cable, power saving, driver).", FixSteps = ["Run the Connection quality test for a longer measurement."] });
+            findings.Add(new Finding { Category = cat, Severity = Severity.Warning, Title = L.F("Router ({0}) dropped {1} of 4 pings", gateway, 4 - gw.received), Detail = L.T("Packet loss to your own router points to the local connection (cable, power saving, driver)."), FixSteps = [L.T("Run the Connection quality test for a longer measurement.")] });
         }
 
         bool dnsOk;
@@ -262,11 +283,11 @@ public static partial class NetworkDiagnostics
         {
             findings.Add(new Finding
             {
-                Category = cat, Severity = Severity.Critical, Title = "Website names can't be resolved (DNS failure)",
-                Detail = $"DNS servers in use: {active.Dns}.",
-                FixSteps = ["Click \"Flush DNS cache\" below.", "Restart the router.", "Optionally set DNS to 1.1.1.1 / 8.8.8.8: Settings → Network & internet → your adapter → DNS server assignment → Edit."],
+                Category = cat, Severity = Severity.Critical, Title = L.T("Website names can't be resolved (DNS failure)"),
+                Detail = L.F("DNS servers in use: {0}.", active.Dns),
+                FixSteps = [L.T("Click \"Flush DNS cache\" below."), L.T("Restart the router."), L.T("Optionally set DNS to 1.1.1.1 / 8.8.8.8: Settings → Network & internet → your adapter → DNS server assignment → Edit.")],
                 FixRisk = RiskLevel.Low,
-                Action = new FindingAction { Label = "Flush DNS cache", Execute = FlushDnsAsync },
+                Action = new FindingAction { Label = L.T("Flush DNS cache"), Execute = FlushDnsAsync },
             });
         }
 
@@ -274,11 +295,11 @@ public static partial class NetworkDiagnostics
         bool httpOk = await CheckInternetAsync();
         if (internet.received == 0 && !httpOk)
         {
-            findings.Add(new Finding { Category = cat, Severity = Severity.Critical, Title = "No internet access", Detail = "Your router responds but the internet does not. The problem is likely the router/modem or your internet provider.", FixSteps = ["Restart the modem and router (unplug for 30 seconds).", "Check your provider's outage page.", "If only this PC is affected, try \"Renew IP address\" and \"Flush DNS\"."] });
+            findings.Add(new Finding { Category = cat, Severity = Severity.Critical, Title = L.T("No internet access"), Detail = L.T("Your router responds but the internet does not. The problem is likely the router/modem or your internet provider."), FixSteps = [L.T("Restart the modem and router (unplug for 30 seconds)."), L.T("Check your provider's outage page."), L.T("If only this PC is affected, try \"Renew IP address\" and \"Flush DNS\".")] });
         }
         else if (internet.avgMs > 150)
         {
-            findings.Add(new Finding { Category = cat, Severity = Severity.Warning, Title = $"High internet latency ({internet.avgMs:0} ms)", Detail = "Normal is under ~50 ms. High latency feels like lag in calls and games.", FixSteps = ["Check if something is downloading/uploading (Processes tab, Windows Update, OneDrive).", "Run the Connection quality test to see whether the delay starts at your router or beyond."] });
+            findings.Add(new Finding { Category = cat, Severity = Severity.Warning, Title = L.F("High internet latency ({0:0} ms)", internet.avgMs), Detail = L.T("Normal is under ~50 ms. High latency feels like lag in calls and games."), FixSteps = [L.T("Check if something is downloading/uploading (Processes tab, Windows Update, OneDrive)."), L.T("Run the Connection quality test to see whether the delay starts at your router or beyond.")] });
         }
         return findings;
     }
@@ -287,7 +308,7 @@ public static partial class NetworkDiagnostics
 
     private static List<Finding> PowerManagementFindings(AdapterInfo eth)
     {
-        const string cat = "Network";
+        var cat = L.T("Network");
         var findings = new List<Finding>();
 
         var (allowed, instance, error) = GetAllowPowerOff(eth.PnpDeviceId);
@@ -295,30 +316,30 @@ public static partial class NetworkDiagnostics
         {
             findings.Add(new Finding
             {
-                Category = cat, Severity = Severity.Warning, Title = $"Windows may turn off \"{eth.Name}\" to save power",
-                Detail = "\"Allow the computer to turn off this device to save power\" is ON. Windows can switch the adapter off when it thinks it's idle — a classic cause of Ethernet randomly disconnecting.",
-                FixSteps = ["Click the button below, or: Device Manager → Network adapters → your Ethernet adapter → Properties → Power Management → untick \"Allow the computer to turn off this device to save power\"."],
+                Category = cat, Severity = Severity.Warning, Title = L.F("Windows may turn off \"{0}\" to save power", eth.Name),
+                Detail = L.T("\"Allow the computer to turn off this device to save power\" is ON. Windows can switch the adapter off when it thinks it's idle — a classic cause of Ethernet randomly disconnecting."),
+                FixSteps = [L.T("Click the button below, or: Device Manager → Network adapters → your Ethernet adapter → Properties → Power Management → untick \"Allow the computer to turn off this device to save power\".")],
                 FixRisk = RiskLevel.Low, FixNeedsAdmin = true,
-                Action = new FindingAction { Label = "Stop Windows turning it off", NeedsAdmin = true, Execute = () => Task.Run(() => SetAllowPowerOff(instance!, false)) },
+                Action = new FindingAction { Label = L.T("Stop Windows turning it off"), NeedsAdmin = true, Execute = () => Task.Run(() => SetAllowPowerOff(instance!, false)) },
             });
         }
         else if (allowed is null && error is not null)
         {
-            findings.Add(new Finding { Category = cat, Severity = Severity.Info, Title = "Couldn't read the adapter's power-saving setting", Detail = $"{error} Run as administrator to check it." });
+            findings.Add(new Finding { Category = cat, Severity = Severity.Info, Title = L.T("Couldn't read the adapter's power-saving setting"), Detail = L.F("{0} Run as administrator to check it.", error) });
         }
 
         foreach (var prop in GetPowerSavingProperties(eth.Name).Where(p => p.OffValue is not null && p.CurrentValue != p.OffValue))
         {
             findings.Add(new Finding
             {
-                Category = cat, Severity = Severity.Warning, Title = $"\"{prop.DisplayName}\" is {prop.CurrentDisplay}",
-                Detail = "This adapter power-saving feature lowers or turns off the link when traffic is low. It is a well-known cause of Ethernet dropping randomly while in use.",
-                FixSteps = [$"Click the button below, or: Device Manager → Network adapters → {eth.Description} → Properties → Advanced → \"{prop.DisplayName}\" → {prop.OffDisplay}."],
+                Category = cat, Severity = Severity.Warning, Title = L.F("\"{0}\" is {1}", prop.DisplayName, prop.CurrentDisplay),
+                Detail = L.T("This adapter power-saving feature lowers or turns off the link when traffic is low. It is a well-known cause of Ethernet dropping randomly while in use."),
+                FixSteps = [L.F("Click the button below, or: Device Manager → Network adapters → {0} → Properties → Advanced → \"{1}\" → {2}.", eth.Description, prop.DisplayName, prop.OffDisplay)],
                 FixRisk = RiskLevel.Low, FixNeedsAdmin = true,
                 Action = new FindingAction
                 {
-                    Label = $"Set to {prop.OffDisplay}", NeedsAdmin = true,
-                    ConfirmText = "The adapter restarts and Ethernet drops for about 5 seconds.",
+                    Label = L.F("Set to {0}", prop.OffDisplay), NeedsAdmin = true,
+                    ConfirmText = L.T("The adapter restarts and Ethernet drops for about 5 seconds."),
                     Execute = () => SetAdvancedPropertyAsync(prop.Adapter, prop.Keyword, prop.OffValue!, prop.DisplayName, previousValue: prop.CurrentValue),
                 },
             });
@@ -351,16 +372,16 @@ public static partial class NetworkDiagnostics
     {
         AdminHelper.RequireAdmin();
         using var mo = Wmi.Query(Wmi.WmiRoot, $"SELECT * FROM MSPower_DeviceEnable WHERE InstanceName='{Wmi.Escape(instanceName)}'").FirstOrDefault()
-            ?? throw new InvalidOperationException("Adapter power setting not found.");
+            ?? throw new InvalidOperationException(L.T("Adapter power setting not found."));
         var previous = Wmi.Get<bool?>(mo, "Enable") ?? true;
         mo["Enable"] = allow;
         mo.Put();
         if (log)
         {
-            ActionLog.Add(ActionKind.AdapterPowerManagement, $"{(allow ? "Allowed" : "Stopped")} Windows turning off network adapter to save power",
+            ActionLog.Add(ActionKind.AdapterPowerManagement, allow ? L.T("Allowed Windows turning off network adapter to save power") : L.T("Stopped Windows turning off network adapter to save power"),
                 new() { ["instance"] = instanceName, ["previous"] = previous.ToString() });
         }
-        return allow ? "Windows may turn off the adapter to save power again." : "Windows will no longer turn off the adapter to save power.";
+        return allow ? L.T("Windows may turn off the adapter to save power again.") : L.T("Windows will no longer turn off the adapter to save power.");
     }
 
     public static List<AdvancedProperty> GetPowerSavingProperties(string adapterName)
@@ -405,38 +426,38 @@ public static partial class NetworkDiagnostics
         if (result.ExitCode != 0) throw new InvalidOperationException(result.Combined);
         if (log)
         {
-            ActionLog.Add(ActionKind.AdapterAdvancedProperty, $"Changed \"{displayName}\" on {adapter}",
+            ActionLog.Add(ActionKind.AdapterAdvancedProperty, L.F("Changed \"{0}\" on {1}", displayName, adapter),
                 new() { ["adapter"] = adapter, ["keyword"] = keyword, ["previous"] = previousValue ?? "", ["display"] = displayName });
         }
-        return $"\"{displayName}\" updated. Ethernet may take a few seconds to reconnect.";
+        return L.F("\"{0}\" updated. Ethernet may take a few seconds to reconnect.", displayName);
     }
 
     public static string EnableAdapter(string guid, string name)
     {
         AdminHelper.RequireAdmin();
         using var mo = Wmi.Query(Wmi.Cimv2, $"SELECT * FROM Win32_NetworkAdapter WHERE GUID='{Wmi.Escape(guid)}'").FirstOrDefault()
-            ?? throw new InvalidOperationException("Adapter not found.");
+            ?? throw new InvalidOperationException(L.T("Adapter not found."));
         var code = Convert.ToInt32(mo.InvokeMethod("Enable", null));
-        if (code != 0) throw new InvalidOperationException($"Windows could not enable the adapter (code {code}).");
-        ActionLog.Add(ActionKind.AdapterEnable, $"Re-enabled network adapter {name}");
-        return $"\"{name}\" enabled.";
+        if (code != 0) throw new InvalidOperationException(L.F("Windows could not enable the adapter (code {0}).", code));
+        ActionLog.Add(ActionKind.AdapterEnable, L.F("Re-enabled network adapter {0}", name));
+        return L.F("\"{0}\" enabled.", name);
     }
 
     public static async Task<string> FlushDnsAsync()
     {
         var r = await CommandRunner.RunAsync("ipconfig.exe", "/flushdns");
         if (r.ExitCode != 0) throw new InvalidOperationException(r.Combined);
-        ActionLog.Add(ActionKind.FlushDns, "Flushed DNS cache");
-        return "DNS cache cleared.";
+        ActionLog.Add(ActionKind.FlushDns, L.T("Flushed DNS cache"));
+        return L.T("DNS cache cleared.");
     }
 
     public static async Task<string> RenewIpAsync()
     {
         AdminHelper.RequireAdmin();
         var r = await CommandRunner.RunAsync("ipconfig.exe", "/renew", timeout: TimeSpan.FromMinutes(2));
-        ActionLog.Add(ActionKind.RenewIp, "Renewed IP address");
+        ActionLog.Add(ActionKind.RenewIp, L.T("Renewed IP address"));
         if (r.ExitCode != 0) throw new InvalidOperationException(r.Combined);
-        return "IP address renewed.";
+        return L.T("IP address renewed.");
     }
 
     // ---------- Event history ----------
@@ -465,7 +486,7 @@ public static partial class NetworkDiagnostics
         }
         catch (Exception ex)
         {
-            list.Add(new LinkEvent(DateTime.Now, "PC Health Tool", 0, $"Could not read the event log: {ex.Message}"));
+            list.Add(new LinkEvent(DateTime.Now, "PC Health Tool", 0, L.F("Could not read the event log: {0}", ex.Message)));
         }
         return list;
     }
@@ -517,7 +538,7 @@ public static partial class NetworkDiagnostics
     {
         using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Internet Settings");
         if (key?.GetValue("ProxyEnable") is int enabled && enabled == 1)
-            return key.GetValue("ProxyServer")?.ToString() ?? "(unknown)";
+            return key.GetValue("ProxyServer")?.ToString() ?? L.T("(unknown)");
         return null;
     }
 }

@@ -27,6 +27,8 @@ public sealed class AppSettings
     public double TextScale { get; set; } = 1.0;
     public string FontFamily { get; set; } = FontManager.DefaultFont;
     public bool ShowHoverHelp { get; set; } = true;
+    /// <summary>"" follows the Windows display language; otherwise "en" or "zh-CN".</summary>
+    public string Language { get; set; } = L.SystemLanguage;
     public bool InstallPromptDismissed { get; set; }
     public double WindowWidth { get; set; }
     public double WindowHeight { get; set; }

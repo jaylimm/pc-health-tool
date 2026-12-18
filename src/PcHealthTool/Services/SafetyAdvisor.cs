@@ -9,10 +9,10 @@ public sealed record SafetyInfo(SafetyLevel Level, string Reason)
 {
     public string Label => Level switch
     {
-        SafetyLevel.Safe => "Safe",
-        SafetyLevel.Caution => "Caution",
-        SafetyLevel.Avoid => "Avoid",
-        _ => "Locked",
+        SafetyLevel.Safe => L.T("Safe"),
+        SafetyLevel.Caution => L.T("Caution"),
+        SafetyLevel.Avoid => L.T("Avoid"),
+        _ => L.T("Locked"),
     };
 
     public string Foreground => Level switch
@@ -68,42 +68,42 @@ public static class SafetyAdvisor
 
     public static SafetyInfo ForProcess(string name, string description, string path, string? protectedReason)
     {
-        if (protectedReason is not null) return new(SafetyLevel.Locked, $"Protected: {protectedReason}.");
+        if (protectedReason is not null) return new(SafetyLevel.Locked, L.F("Protected: {0}.", protectedReason));
         var text = $"{name} {description} {path}";
         if (ContainsAny(text, SecurityKeywords))
-            return new(SafetyLevel.Avoid, "Security or device-management software. Ending it can leave the PC unprotected, and it usually restarts itself.");
+            return new(SafetyLevel.Avoid, L.T("Security or device-management software. Ending it can leave the PC unprotected, and it usually restarts itself."));
         if (name.Equals("explorer", StringComparison.OrdinalIgnoreCase))
-            return new(SafetyLevel.Caution, "Runs the taskbar, Start menu and desktop. They disappear for a moment until Windows restarts it.");
+            return new(SafetyLevel.Caution, L.T("Runs the taskbar, Start menu and desktop. They disappear for a moment until Windows restarts it."));
         if (ContainsAny(text, VpnKeywords))
-            return new(SafetyLevel.Caution, "VPN software. Ending it can disconnect you from work or private networks.");
+            return new(SafetyLevel.Caution, L.T("VPN software. Ending it can disconnect you from work or private networks."));
         if (IsWindowsPath(path))
-            return new(SafetyLevel.Caution, "Part of Windows. Usually harmless to end, but a Windows feature may stop working until you sign in again.");
+            return new(SafetyLevel.Caution, L.T("Part of Windows. Usually harmless to end, but a Windows feature may stop working until you sign in again."));
         if (ContainsAny(text, HardwareKeywords))
-            return new(SafetyLevel.Caution, "Hardware or driver helper. Hotkeys, audio, touchpad or graphics features may stop working until restart.");
-        return new(SafetyLevel.Safe, "Ending it just closes the app. Unsaved work in it is lost.");
+            return new(SafetyLevel.Caution, L.T("Hardware or driver helper. Hotkeys, audio, touchpad or graphics features may stop working until restart."));
+        return new(SafetyLevel.Safe, L.T("Ending it just closes the app. Unsaved work in it is lost."));
     }
 
     public static SafetyInfo ForStartupItem(StartupItem item)
     {
         if (item.IsLocked)
             return new(SafetyLevel.Locked, item.Source == StartupSource.Service
-                ? "Microsoft/Windows service. Protected and can't be changed here."
-                : "Controlled by a policy. Can't be changed here.");
+                ? L.T("Microsoft/Windows service. Protected and can't be changed here.")
+                : L.T("Controlled by a policy. Can't be changed here."));
 
         var text = $"{item.Name} {item.Publisher} {item.Command}";
         if (ContainsAny(text, SecurityKeywords))
-            return new(SafetyLevel.Avoid, "Security or device-management software. Disabling it can leave the PC unprotected or break work access.");
+            return new(SafetyLevel.Avoid, L.T("Security or device-management software. Disabling it can leave the PC unprotected or break work access."));
         if (item.IsMicrosoft && item.Source is StartupSource.ScheduledTask or StartupSource.Service)
-            return new(SafetyLevel.Avoid, "Windows maintenance component. Disabling it can stop updates, backups or repairs.");
+            return new(SafetyLevel.Avoid, L.T("Windows maintenance component. Disabling it can stop updates, backups or repairs."));
         if (ContainsAny(text, VpnKeywords))
-            return new(SafetyLevel.Caution, "VPN software. It won't connect automatically; you'll have to start it yourself.");
+            return new(SafetyLevel.Caution, L.T("VPN software. It won't connect automatically; you'll have to start it yourself."));
         if (ContainsAny(text, HardwareKeywords))
-            return new(SafetyLevel.Caution, "Hardware or driver helper. Hotkeys, audio, touchpad, battery or graphics features may stop working.");
+            return new(SafetyLevel.Caution, L.T("Hardware or driver helper. Hotkeys, audio, touchpad, battery or graphics features may stop working."));
         if (item.Source == StartupSource.Service)
-            return new(SafetyLevel.Caution, "Other apps may depend on this service. Setting it to Manual is usually fine; they can still start it.");
+            return new(SafetyLevel.Caution, L.T("Other apps may depend on this service. Setting it to Manual is usually fine; they can still start it."));
         if (item.Source == StartupSource.ScheduledTask && text.Contains("update", StringComparison.OrdinalIgnoreCase))
-            return new(SafetyLevel.Caution, "Updater. The app will stop updating itself, which can leave security fixes uninstalled.");
-        return new(SafetyLevel.Safe, "Only stops it starting automatically. You can still open it yourself.");
+            return new(SafetyLevel.Caution, L.T("Updater. The app will stop updating itself, which can leave security fixes uninstalled."));
+        return new(SafetyLevel.Safe, L.T("Only stops it starting automatically. You can still open it yourself."));
     }
 
     private static bool ContainsAny(string text, string[] keywords) =>

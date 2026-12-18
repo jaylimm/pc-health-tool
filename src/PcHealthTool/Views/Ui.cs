@@ -8,21 +8,21 @@ namespace PcHealthTool.Views;
 internal static class Ui
 {
     public static bool Confirm(string title, string message, RiskLevel risk = RiskLevel.Low) =>
-        MessageBox.Show(message + $"{Environment.NewLine}{Environment.NewLine}Risk: {risk}. Continue?", title,
+        MessageBox.Show(message + Environment.NewLine + Environment.NewLine + L.F("Risk: {0}. Continue?", Finding.RiskText(risk)), title,
             MessageBoxButton.YesNo, risk >= RiskLevel.Medium ? MessageBoxImage.Warning : MessageBoxImage.Question) == MessageBoxResult.Yes;
 
     public static void Info(string message, string title = "PC Health Tool") =>
         MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Information);
 
-    public static void Error(string message, string title = "Couldn't complete the action") =>
-        MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
+    public static void Error(string message, string? title = null) =>
+        MessageBox.Show(message, title ?? L.T("Couldn't complete the action"), MessageBoxButton.OK, MessageBoxImage.Warning);
 
     /// <summary>Checks admin rights and offers to restart elevated if they're missing. Returns true when allowed to continue.</summary>
     public static bool EnsureAdmin(string what)
     {
         if (AdminHelper.IsAdmin) return true;
-        var answer = MessageBox.Show($"{what} needs administrator rights.{Environment.NewLine}{Environment.NewLine}Restart PC Health Tool as administrator now?",
-            "Administrator needed", MessageBoxButton.YesNo, MessageBoxImage.Information);
+        var answer = MessageBox.Show(L.F("{0} needs administrator rights.{1}{1}Restart PC Health Tool as administrator now?", what, Environment.NewLine),
+            L.T("Administrator needed"), MessageBoxButton.YesNo, MessageBoxImage.Information);
         if (answer == MessageBoxResult.Yes && AdminHelper.RestartAsAdmin()) Application.Current.Shutdown();
         return false;
     }
@@ -32,7 +32,7 @@ internal static class Ui
         try
         {
             var message = await action();
-            if (!string.IsNullOrWhiteSpace(message)) Info(message, "Done");
+            if (!string.IsNullOrWhiteSpace(message)) Info(message, L.T("Done"));
             return true;
         }
         catch (Exception ex)

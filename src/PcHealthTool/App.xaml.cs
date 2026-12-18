@@ -43,6 +43,11 @@ public partial class App : Application
 
         DispatcherUnhandledException += OnUnhandledException;
 
+        // Tells WPF which language the text is in, so Chinese uses Chinese (not Japanese) glyph shapes.
+        FrameworkElement.LanguageProperty.OverrideMetadata(typeof(FrameworkElement),
+            new FrameworkPropertyMetadata(System.Windows.Markup.XmlLanguage.GetLanguage(L.IsChinese ? "zh-CN" : "en-US")));
+        L.TranslateXamlText();
+
         ThemeManager.ApplyFromSettings();
         FontManager.Apply(AppSettings.Current.FontFamily, AppSettings.Current.TextScale);
         Resources["HoverHelp"] = AppSettings.Current.ShowHoverHelp;
@@ -53,6 +58,7 @@ public partial class App : Application
         };
 
         var window = new MainWindow();
+        L.TranslateTree(window);
         MainWindow = window;
         Tray = new TrayIcon(window);
 
@@ -90,6 +96,14 @@ public partial class App : Application
         window.Focus();
     }
 
+    /// <summary>Closes and reopens the app (keeps administrator rights if it has them).</summary>
+    public static void Restart()
+    {
+        // "--restarted" makes the new copy wait until this one has exited (only one copy runs at a time).
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Environment.ProcessPath!, "--restarted") { UseShellExecute = true });
+        Current.Shutdown();
+    }
+
     private void RunUninstall()
     {
         ConfirmAndUninstall();
@@ -100,8 +114,8 @@ public partial class App : Application
     public static bool ConfirmAndUninstall()
     {
         var answer = MessageBox.Show(
-            "Uninstall PC Health Tool?\n\nThis removes the app, its Start menu and desktop shortcuts and its \"Start with Windows\" entry. Changes you made with the app stay as they are.\n\nAlso delete its settings, change history and Ethernet log?\n\nYes = remove app and data\nNo = remove app, keep data\nCancel = don't uninstall",
-            "Uninstall PC Health Tool", MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.No);
+            L.T("Uninstall PC Health Tool?\n\nThis removes the app, its Start menu and desktop shortcuts and its \"Start with Windows\" entry. Changes you made with the app stay as they are.\n\nAlso delete its settings, change history and Ethernet log?\n\nYes = remove app and data\nNo = remove app, keep data\nCancel = don't uninstall"),
+            L.T("Uninstall PC Health Tool"), MessageBoxButton.YesNoCancel, MessageBoxImage.Question, MessageBoxResult.No);
         if (answer == MessageBoxResult.Cancel) return false;
         try
         {
@@ -118,12 +132,12 @@ public partial class App : Application
                 }
             }
             AppInstaller.Uninstall(deleteData: answer == MessageBoxResult.Yes);
-            MessageBox.Show("PC Health Tool has been uninstalled.", "Uninstall PC Health Tool", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(L.T("PC Health Tool has been uninstalled."), L.T("Uninstall PC Health Tool"), MessageBoxButton.OK, MessageBoxImage.Information);
             return true;
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Uninstall failed", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(ex.Message, L.T("Uninstall failed"), MessageBoxButton.OK, MessageBoxImage.Warning);
             return false;
         }
     }
@@ -149,7 +163,7 @@ public partial class App : Application
         // A layout error repeats while the message box pumps messages; never stack dialogs on top of each other.
         if (_showingError) return;
         _showingError = true;
-        try { MessageBox.Show(e.Exception.Message, "Something went wrong", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        try { MessageBox.Show(e.Exception.Message, L.T("Something went wrong"), MessageBoxButton.OK, MessageBoxImage.Warning); }
         finally { _showingError = false; }
     }
 }

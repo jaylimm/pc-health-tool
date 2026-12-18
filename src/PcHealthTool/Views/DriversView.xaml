@@ -73,7 +73,7 @@
                     <DataGrid x:Name="DriversGrid" MaxHeight="420">
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Device" Binding="{Binding DeviceName}" Width="2*" MinWidth="220" FontWeight="SemiBold" />
-                            <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="140" />
+                            <DataGridTextColumn Header="Category" Binding="{Binding CategoryText}" Width="140" />
                             <DataGridTextColumn Header="Class" Binding="{Binding DeviceClass}" Width="90" ElementStyle="{StaticResource MutedCell}" />
                             <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="115" />
                             <DataGridTextColumn Header="Date" Binding="{Binding DateText}" Width="105" />
@@ -83,7 +83,7 @@
                                 <DataGridTemplateColumn.CellTemplate>
                                     <DataTemplate>
                                         <Border x:Name="Pill" CornerRadius="10" Padding="8,1" HorizontalAlignment="Left" Background="{DynamicResource WarnBackground}">
-                                            <TextBlock Text="{Binding Flag}" FontSize="11" Foreground="{DynamicResource WarnText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Flag}" />
+                                            <TextBlock Text="{Binding FlagText}" FontSize="11" Foreground="{DynamicResource WarnText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding FlagText}" />
                                         </Border>
                                         <DataTemplate.Triggers>
                                             <DataTrigger Binding="{Binding Flag}" Value="">

@@ -62,11 +62,11 @@ public sealed partial class GpuMonitor
             var names = Wmi.Query(Wmi.Cimv2, "SELECT Name FROM Win32_VideoController")
                 .Select(o => { using (o) return Wmi.Str(o, "Name"); })
                 .Where(n => n.Length > 0).ToList();
-            return names.Count > 0 ? string.Join(", ", names) : "Graphics card";
+            return names.Count > 0 ? string.Join(", ", names) : L.T("Graphics card");
         }
         catch
         {
-            return "Graphics card";
+            return L.T("Graphics card");
         }
     }
 

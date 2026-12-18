@@ -9,8 +9,8 @@ public static class ReportExporter
     public static string BuildHtml(IEnumerable<Finding> findings, DateTime generated)
     {
         var sb = new StringBuilder();
+        sb.Append($"<!DOCTYPE html><html lang=\"{(L.IsChinese ? "zh-CN" : "en")}\"><head><meta charset=\"utf-8\"><title>{Enc(L.T("PC Health Report"))}</title>");
         sb.Append("""
-            <!DOCTYPE html><html><head><meta charset="utf-8"><title>PC Health Report</title>
             <style>
             body{font-family:Segoe UI,Arial,sans-serif;margin:32px;background:#f5f5f5;color:#222}
             h1{margin-bottom:4px} h2{margin-top:28px;border-bottom:1px solid #ccc;padding-bottom:4px}
@@ -19,7 +19,8 @@ public static class ReportExporter
             .detail{white-space:pre-wrap;color:#444} ol{margin:6px 0} .risk{font-size:12px;color:#666}
             </style></head><body>
             """);
-        sb.Append($"<h1>PC Health Report</h1><div>{Enc(Environment.MachineName)} · generated {generated:yyyy-MM-dd HH:mm} · report only — nothing was changed by this report.</div>");
+        var subtitle = L.F("{0} · generated {1:yyyy-MM-dd HH:mm} · report only — nothing was changed by this report.", Environment.MachineName, generated);
+        sb.Append($"<h1>{Enc(L.T("PC Health Report"))}</h1><div>{Enc(subtitle)}</div>");
 
         foreach (var group in findings.GroupBy(f => f.Category))
         {
@@ -27,12 +28,12 @@ public static class ReportExporter
             foreach (var f in group.OrderByDescending(f => f.Severity))
             {
                 sb.Append($"<div class=\"card\" style=\"border-left-color:{f.SeverityColor}\">");
-                sb.Append($"<div class=\"sev\" style=\"color:{f.SeverityColor}\">{f.Severity.ToString().ToUpperInvariant()}</div>");
+                sb.Append($"<div class=\"sev\" style=\"color:{f.SeverityColor}\">{Enc(SeverityLabel(f.Severity))}</div>");
                 sb.Append($"<div class=\"title\">{Enc(f.Title)}</div>");
                 if (f.HasDetail) sb.Append($"<div class=\"detail\">{Enc(f.Detail)}</div>");
                 if (f.HasFixSteps)
                 {
-                    sb.Append("<div><b>How to fix:</b><ol>");
+                    sb.Append($"<div><b>{Enc(L.T("How to fix:"))}</b><ol>");
                     foreach (var step in f.FixSteps) sb.Append($"<li>{Enc(step)}</li>");
                     sb.Append($"</ol><div class=\"risk\">{Enc(f.FixRiskText)}</div></div>");
                 }
@@ -42,6 +43,14 @@ public static class ReportExporter
         sb.Append("</body></html>");
         return sb.ToString();
     }
+
+    private static string SeverityLabel(Severity s) => s switch
+    {
+        Severity.Critical => L.T("CRITICAL"),
+        Severity.Warning => L.T("WARNING"),
+        Severity.Info => L.T("INFO"),
+        _ => L.T("OK"),
+    };
 
     private static string Enc(string s) => WebUtility.HtmlEncode(s);
 }

@@ -26,15 +26,15 @@ public partial class MainWindow : Window
         RestoreWindowPlacement();
         if (AdminHelper.IsAdmin)
         {
-            AdminText.Text = "Administrator";
-            AdminSubText.Text = "All fixes available";
+            AdminText.Text = L.T("Administrator");
+            AdminSubText.Text = L.T("All fixes available");
             AdminDot.SetResourceReference(Shape.FillProperty, "DotOn");
             RestartAdminButton.Visibility = Visibility.Collapsed;
         }
         else
         {
-            AdminText.Text = "Standard user";
-            AdminSubText.Text = "Some fixes need administrator rights";
+            AdminText.Text = L.T("Standard user");
+            AdminSubText.Text = L.T("Some fixes need administrator rights");
         }
 
         Nav.SelectedIndex = 0;
@@ -48,7 +48,7 @@ public partial class MainWindow : Window
 
         _toastTimer.Tick += (_, _) => { _toastTimer.Stop(); Toast.Visibility = Visibility.Collapsed; };
 
-        GpuBox.ToolTip = $"{GpuMonitor.Names} — busiest GPU engine, like Task Manager";
+        GpuBox.ToolTip = L.F("{0} — busiest GPU engine, like Task Manager", GpuMonitor.Names);
         _usageMonitor.SampleSystem();
         _usageTimer.Tick += (_, _) =>
         {
@@ -186,7 +186,7 @@ public partial class MainWindow : Window
         AppSettings.Current.InstallPromptDismissed = true;
         AppSettings.Current.Save();
         UpdateInstallBanner();
-        ShowToast("You can install anytime from Settings → App");
+        ShowToast(L.T("You can install anytime from Settings → App"));
     }
 
     public void ShowToast(string message)
@@ -204,9 +204,9 @@ public partial class MainWindow : Window
         if (i < 0) i = Array.IndexOf(scales, 1.0);
         var next = scales[Math.Clamp(i + direction, 0, scales.Length - 1)];
         SetTextScale(next);
-        ShowToast(next == scales[^1] && direction > 0 ? $"Text size {next:P0} (largest)"
-            : next == scales[0] && direction < 0 ? $"Text size {next:P0} (smallest)"
-            : $"Text size {next:P0}");
+        ShowToast(next == scales[^1] && direction > 0 ? L.F("Text size {0:P0} (largest)", next)
+            : next == scales[0] && direction < 0 ? L.F("Text size {0:P0} (smallest)", next)
+            : L.F("Text size {0:P0}", next));
     }
 
     /// <summary>The key actually pressed, also when an input method (e.g. Chinese Pinyin) or Alt wraps it.</summary>
@@ -233,7 +233,7 @@ public partial class MainWindow : Window
         else if (ctrl && key is Key.D0 or Key.NumPad0)
         {
             SetTextScale(1.0);
-            ShowToast("Text size reset to 100%");
+            ShowToast(L.T("Text size reset to 100%"));
         }
         else if (ctrl && key == Key.F) FocusSearch();
         else if ((none && key == Key.F5) || (ctrl && key == Key.R)) RefreshPage();
@@ -243,7 +243,7 @@ public partial class MainWindow : Window
 
     private FrameworkElement? CurrentPage => Nav.SelectedIndex >= 0 ? Pages.Children[Nav.SelectedIndex] as FrameworkElement : null;
 
-    private string CurrentPageName => ((string)((ListBoxItem)Nav.SelectedItem).Tag).Split('|')[0];
+    private string CurrentPageName => L.T(((string)((ListBoxItem)Nav.SelectedItem).Tag).Split('|')[0]);
 
     private void GoToPage(int index)
     {
@@ -261,9 +261,9 @@ public partial class MainWindow : Window
             box.SelectAll();
         }
         else if (CurrentPage?.FindName("SearchBox") is TextBox)
-            ShowToast("Run the scan first, then search the results");
+            ShowToast(L.T("Run the scan first, then search the results"));
         else
-            ShowToast($"{CurrentPageName} has no search box");
+            ShowToast(L.F("{0} has no search box", CurrentPageName));
     }
 
     private void RefreshPage()
@@ -272,10 +272,10 @@ public partial class MainWindow : Window
         if (FindPrimaryButton(page) is { } button)
         {
             button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
-            ShowToast(button.Content is string s ? s : "Refreshing…");
+            ShowToast(button.Content is string s ? s : L.T("Refreshing…"));
         }
         else
-            ShowToast(Nav.SelectedIndex == 0 ? "Processes refresh by themselves every 2 seconds" : $"Nothing to refresh on {CurrentPageName}");
+            ShowToast(Nav.SelectedIndex == 0 ? L.T("Processes refresh by themselves every 2 seconds") : L.F("Nothing to refresh on {0}", CurrentPageName));
     }
 
     private static Button? FindPrimaryButton(FrameworkElement page) =>
@@ -323,8 +323,8 @@ public partial class MainWindow : Window
         for (int i = 0; i < Pages.Children.Count; i++)
             Pages.Children[i].Visibility = i == Nav.SelectedIndex ? Visibility.Visible : Visibility.Collapsed;
         var parts = ((string)((ListBoxItem)Nav.SelectedItem).Tag).Split('|');
-        PageTitle.Text = parts[0];
-        PageSubtitle.Text = parts.Length > 1 ? parts[1] : "";
+        PageTitle.Text = L.T(parts[0]);
+        PageSubtitle.Text = parts.Length > 1 ? L.T(parts[1]) : "";
         UpdateHeaderLayout();
         UpdatePageHeight();
         PageScroller.ScrollToTop();
@@ -344,7 +344,7 @@ public partial class MainWindow : Window
             Hide();
             if (!_trayHintShown)
             {
-                App.Tray?.ShowInfo("Still running in the tray", "The Ethernet drop logger keeps running. Right-click the tray icon to exit.");
+                App.Tray?.ShowInfo(L.T("Still running in the tray"), L.T("The Ethernet drop logger keeps running. Right-click the tray icon to exit."));
                 _trayHintShown = true;
             }
             return;

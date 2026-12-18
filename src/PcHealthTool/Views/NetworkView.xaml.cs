@@ -40,7 +40,7 @@ public partial class NetworkView : UserControl
     private async void Diagnose_Click(object sender, RoutedEventArgs e)
     {
         DiagnoseButton.IsEnabled = false;
-        DiagStatus.Text = "Diagnosing… (about 10–20 seconds)";
+        DiagStatus.Text = L.T("Diagnosing… (about 10–20 seconds)");
         try
         {
             var (adapters, findings, events) = await NetworkDiagnostics.DiagnoseAsync();
@@ -51,11 +51,11 @@ public partial class NetworkView : UserControl
             EventsGrid.ItemsSource = events;
             ApplyEventFilter();
             NoFindingsText.Visibility = Visibility.Collapsed;
-            DiagStatus.Text = $"Finished at {DateTime.Now:HH:mm:ss}" + (AdminHelper.IsAdmin ? "" : " · some settings can only be read/changed as administrator");
+            DiagStatus.Text = L.F("Finished at {0:HH:mm:ss}", DateTime.Now) + (AdminHelper.IsAdmin ? "" : L.T(" · some settings can only be read/changed as administrator"));
         }
         catch (Exception ex)
         {
-            DiagStatus.Text = "Diagnosis failed: " + ex.Message;
+            DiagStatus.Text = L.F("Diagnosis failed: {0}", ex.Message);
         }
         finally
         {
@@ -65,14 +65,14 @@ public partial class NetworkView : UserControl
 
     private async void FlushDns_Click(object sender, RoutedEventArgs e)
     {
-        if (Ui.Confirm("Flush DNS cache", "Clears Windows' saved list of website addresses so they're looked up fresh. Harmless; websites may load slightly slower for a moment.", RiskLevel.Low))
+        if (Ui.Confirm(L.T("Flush DNS cache"), L.T("Clears Windows' saved list of website addresses so they're looked up fresh. Harmless; websites may load slightly slower for a moment."), RiskLevel.Low))
             await Ui.RunAsync(NetworkDiagnostics.FlushDnsAsync);
     }
 
     private async void RenewIp_Click(object sender, RoutedEventArgs e)
     {
-        if (!Ui.EnsureAdmin("Renewing the IP address")) return;
-        if (Ui.Confirm("Renew IP address", "Asks your router for a fresh IP address. Your connection drops for a few seconds; calls/downloads may be interrupted.", RiskLevel.Low))
+        if (!Ui.EnsureAdmin(L.T("Renewing the IP address"))) return;
+        if (Ui.Confirm(L.T("Renew IP address"), L.T("Asks your router for a fresh IP address. Your connection drops for a few seconds; calls/downloads may be interrupted."), RiskLevel.Low))
             await Ui.RunAsync(NetworkDiagnostics.RenewIpAsync);
     }
 
@@ -100,7 +100,7 @@ public partial class NetworkView : UserControl
         var active = adapters.Where(a => a.Status == "Connected" && a.Gateway.Length > 0).OrderByDescending(a => a.IsEthernet).FirstOrDefault();
         if (active is null)
         {
-            Ui.Error("No connected network with a router was found. Connect first, then run the test.");
+            Ui.Error(L.T("No connected network with a router was found. Connect first, then run the test."));
             return;
         }
 
@@ -109,15 +109,15 @@ public partial class NetworkView : UserControl
         var gw = new PingStats { Target = gateway };
         var net = new PingStats { Target = ConnectionQualityTester.InternetTarget };
         _qualityCts = new CancellationTokenSource();
-        QualityButton.Content = "Stop";
+        QualityButton.Content = L.T("Stop");
         QualityProgress.Maximum = seconds;
         QualityProgress.Value = 0;
-        VerdictText.Text = $"Testing via {active.Name} ({active.TypeText})…";
+        VerdictText.Text = L.F("Testing via {0} ({1})…", active.Name, active.TypeText);
 
         void Update()
         {
-            GatewayStatsText.Text = $"Router   {gateway,-15} {gw.Summary}";
-            InternetStatsText.Text = $"Internet {net.Target,-15} {net.Summary}";
+            GatewayStatsText.Text = L.F("Router   {0,-15} {1}", gateway, gw.Summary);
+            InternetStatsText.Text = L.F("Internet {0,-15} {1}", net.Target, net.Summary);
             QualityProgress.Value = gw.Sent;
         }
 
@@ -131,7 +131,7 @@ public partial class NetworkView : UserControl
         {
             _qualityCts.Dispose();
             _qualityCts = null;
-            QualityButton.Content = "Start test";
+            QualityButton.Content = L.T("Start test");
         }
     }
 
@@ -148,7 +148,7 @@ public partial class NetworkView : UserControl
     {
         if (_syncing) return;
         if (AutoEnableBox.IsChecked == true && !AdminHelper.IsAdmin)
-            Ui.Info("Saved. Auto re-enable only works while PC Health Tool runs as administrator; otherwise drops are still logged.");
+            Ui.Info(L.T("Saved. Auto re-enable only works while PC Health Tool runs as administrator; otherwise drops are still logged."));
         AppSettings.Current.AutoReEnableAdapter = AutoEnableBox.IsChecked == true;
         AppSettings.Current.Save();
     }
@@ -165,7 +165,7 @@ public partial class NetworkView : UserControl
     {
         if (!File.Exists(AppPaths.EthernetLogFile))
         {
-            Ui.Info("No drops logged yet. Turn on the logger first.");
+            Ui.Info(L.T("No drops logged yet. Turn on the logger first."));
             return;
         }
         Ui.Open(AppPaths.EthernetLogFile);

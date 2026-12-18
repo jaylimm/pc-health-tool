@@ -59,9 +59,9 @@ public partial class ProcessesView : UserControl
         var apps = _groups.Count;
         var shown = _view.Count;
         var mem = _groups.Sum(g => g.MemoryMb) / 1024;
-        CountText.Text = (shown == apps ? $"{apps} apps" : $"Showing {shown} of {apps} apps") +
-                         $" · {_groups.Sum(g => g.Count)} processes · {mem:0.0} GB in use · refreshed every 2 s" +
-                         (_timer.IsEnabled ? "" : " (paused)");
+        CountText.Text = (shown == apps ? L.F("{0} apps", apps) : L.F("Showing {0} of {1} apps", shown, apps)) +
+                         " · " + L.F("{0} processes", _groups.Sum(g => g.Count)) + " · " + L.F("{0:0.0} GB in use", mem) + " · " + L.T("refreshed every 2 s") +
+                         (_timer.IsEnabled ? "" : " " + L.T("(paused)"));
     }
 
     private void SetStatus(string text)
@@ -109,7 +109,7 @@ public partial class ProcessesView : UserControl
                 _groups.Add(g);
                 if (_recentlyEnded.TryGetValue(s.Name, out var endedAt) && DateTime.Now - endedAt < TimeSpan.FromSeconds(30))
                 {
-                    SetStatus($"\"{s.Name}\" started again {(DateTime.Now - endedAt).TotalSeconds:0} s after you ended it. Something is relaunching it — look for it in the \"Startup & background\" tab (scheduled tasks, services or store app startup), or turn off its own \"keep running in background\" setting.");
+                    SetStatus(L.F("\"{0}\" started again {1:0} s after you ended it. Something is relaunching it — look for it in the \"Startup & background\" tab (scheduled tasks, services or store app startup), or turn off its own \"keep running in background\" setting.", s.Name, (DateTime.Now - endedAt).TotalSeconds));
                     _recentlyEnded.Remove(s.Name);
                 }
             }
@@ -141,7 +141,7 @@ public partial class ProcessesView : UserControl
     {
         EndTaskButton.IsEnabled = Selected is { IsProtected: false };
         AddQuietButton.IsEnabled = Selected is { IsProtected: false };
-        if (Selected is { IsProtected: true } p) SetStatus($"{p.Name} is protected: {p.ProtectedReason}");
+        if (Selected is { IsProtected: true } p) SetStatus(L.F("{0} is protected: {1}", p.Name, p.ProtectedReason));
     }
 
     private void Search_TextChanged(object sender, TextChangedEventArgs e) => RefreshFilter();
@@ -157,8 +157,8 @@ public partial class ProcessesView : UserControl
 
     private void Pause_Click(object sender, RoutedEventArgs e)
     {
-        if (_timer.IsEnabled) { _timer.Stop(); PauseButton.Content = "Resume"; }
-        else { _timer.Start(); PauseButton.Content = "Pause"; }
+        if (_timer.IsEnabled) { _timer.Stop(); PauseButton.Content = L.T("Resume"); }
+        else { _timer.Start(); PauseButton.Content = L.T("Pause"); }
         UpdateCount();
     }
 
@@ -166,9 +166,9 @@ public partial class ProcessesView : UserControl
     {
         if (Selected is not { IsProtected: false } g) return;
         var safety = g.Safety;
-        var msg = $"End \"{g.Name}\" ({g.Count} process{(g.Count == 1 ? "" : "es")})?{Environment.NewLine}{Environment.NewLine}" +
-                  $"Safety: {safety.Label} — {safety.Reason}{Environment.NewLine}{Environment.NewLine}Any unsaved work in this app will be lost.";
-        if (!Ui.Confirm("End task", msg, safety.Risk)) return;
+        var msg = (g.Count == 1 ? L.F("End \"{0}\" ({1} process)?", g.Name, g.Count) : L.F("End \"{0}\" ({1} processes)?", g.Name, g.Count)) + Environment.NewLine + Environment.NewLine +
+                  L.F("Safety: {0} — {1}", safety.Label, safety.Reason) + Environment.NewLine + Environment.NewLine + L.T("Any unsaved work in this app will be lost.");
+        if (!Ui.Confirm(L.T("End task"), msg, safety.Risk)) return;
         await EndAsync([g]);
     }
 
@@ -183,10 +183,10 @@ public partial class ProcessesView : UserControl
             errors.AddRange(errs.Select(x => $"{g.Name} — {x}"));
             if (n > 0) _recentlyEnded[g.Name] = DateTime.Now;
         }
-        SetStatus($"Ended {ended} process(es).");
+        SetStatus(L.F("Ended {0} process(es).", ended));
         if (errors.Count > 0)
         {
-            var hint = AdminHelper.IsAdmin ? "" : $"{Environment.NewLine}{Environment.NewLine}Some processes belong to the system or another user — \"Restart as administrator\" may allow ending them.";
+            var hint = AdminHelper.IsAdmin ? "" : Environment.NewLine + Environment.NewLine + L.T("Some processes belong to the system or another user — \"Restart as administrator\" may allow ending them.");
             Ui.Error(string.Join(Environment.NewLine, errors.Take(10)) + hint);
         }
         await RefreshAsync();
@@ -203,7 +203,7 @@ public partial class ProcessesView : UserControl
             QuietList.ItemsSource = list.ToList();
             RefreshFilter();
         }
-        SetStatus($"\"{g.Name}\" added to the Quiet mode list (bottom of this tab).");
+        SetStatus(L.F("\"{0}\" added to the Quiet mode list (bottom of this tab).", g.Name));
     }
 
     private void RemoveQuiet_Click(object sender, RoutedEventArgs e)
@@ -221,11 +221,11 @@ public partial class ProcessesView : UserControl
         var targets = _groups.Where(g => !g.IsProtected && names.Contains(g.Name, StringComparer.OrdinalIgnoreCase)).ToList();
         if (targets.Count == 0)
         {
-            Ui.Info(names.Count == 0 ? "The Quiet mode list is empty. Select an app above and click \"Add to Quiet mode list\"." : "None of the apps in your Quiet mode list are running.");
+            Ui.Info(names.Count == 0 ? L.T("The Quiet mode list is empty. Select an app above and click \"Add to Quiet mode list\".") : L.T("None of the apps in your Quiet mode list are running."));
             return;
         }
-        var list = string.Join(Environment.NewLine, targets.Select(t => $"• {t.Name} ({t.Count} process{(t.Count == 1 ? "" : "es")}, {t.MemoryMb:N0} MB)"));
-        if (!Ui.Confirm("Quiet mode", $"These apps will be ended:{Environment.NewLine}{list}{Environment.NewLine}{Environment.NewLine}Unsaved work in them will be lost.", RiskLevel.Low)) return;
+        var list = string.Join(Environment.NewLine, targets.Select(t => t.Count == 1 ? L.F("• {0} ({1} process, {2:N0} MB)", t.Name, t.Count, t.MemoryMb) : L.F("• {0} ({1} processes, {2:N0} MB)", t.Name, t.Count, t.MemoryMb)));
+        if (!Ui.Confirm(L.T("Quiet mode"), L.T("These apps will be ended:") + Environment.NewLine + list + Environment.NewLine + Environment.NewLine + L.T("Unsaved work in them will be lost."), RiskLevel.Low)) return;
         await EndAsync(targets);
     }
 }

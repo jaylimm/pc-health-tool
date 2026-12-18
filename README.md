@@ -1,5 +1,7 @@
 # PC Health Tool
 
+**English** | [简体中文](README.zh-CN.md)
+
 A Windows 10/11 desktop app (C# / WPF, .NET 10) for diagnosing common PC problems and fixing them safely.
 
 **Report-first, no AI, no telemetry.** Scans are read-only. Nothing changes until you click a fix and confirm it, every change is logged, and most can be undone. The only network traffic is the pings and connectivity checks you run.
@@ -17,7 +19,7 @@ A Windows 10/11 desktop app (C# / WPF, .NET 10) for diagnosing common PC problem
 
 Every process and startup item has a safety label (**Safe**, **Caution**, **Avoid**, **Locked**). Hover over a label to see the reason. Labels come from keyword rules in [SafetyAdvisor.cs](src/PcHealthTool/Services/SafetyAdvisor.cs), so treat them as guidance. Critical Windows processes, security software and Microsoft services are always protected.
 
-Themes, fonts and text size can be changed in **Settings**.
+Themes, fonts, text size and language (English or Simplified Chinese) can be changed in **Settings**.
 
 ## Getting started
 
@@ -90,8 +92,11 @@ dotnet publish src\PcHealthTool\PcHealthTool.csproj -c Release -r win-x64 --self
 
 ```
 src/PcHealthTool/
-  Services/   scanning, actions, settings, themes
-  Views/      one WPF page per sidebar item
-  Models/     findings and fix definitions
+  Localization/  UI translations (zh-CN.*.json, keyed by the English text)
+  Services/      scanning, actions, settings, themes
+  Views/         one WPF page per sidebar item
+  Models/        findings and fix definitions
 tests/PcHealthTool.Tests/   unit tests
 ```
+
+To add or fix a translation, edit the matching `Localization\zh-CN.*.json` file. In code, wrap visible text in `L.T("…")`, or `L.F("… {0}", value)` when it includes values; text written in XAML is translated automatically. `dotnet test` fails if any visible text has no translation.

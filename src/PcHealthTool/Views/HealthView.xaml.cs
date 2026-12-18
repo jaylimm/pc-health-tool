@@ -22,13 +22,13 @@ public partial class HealthView : UserControl
             BootGrid.ItemsSource = boots;
             SlowGrid.ItemsSource = slow;
             BootHint.Text = error ?? (boots.Count == 0
-                ? "Windows hasn't recorded boot timings yet."
-                : $"Latest boot took {boots[0].TotalSec:0} s. Under ~30 s is good on an SSD. \"After desktop\" is time spent loading startup apps — reduce it in the Startup & background tab.");
-            StatusText.Text = $"Finished at {DateTime.Now:HH:mm:ss}";
+                ? L.T("Windows hasn't recorded boot timings yet.")
+                : L.F("Latest boot took {0:0} s. Under ~30 s is good on an SSD. \"After desktop\" is time spent loading startup apps — reduce it in the Startup & background tab.", boots[0].TotalSec));
+            StatusText.Text = L.F("Finished at {0:HH:mm:ss}", DateTime.Now);
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Health check failed: " + ex.Message;
+            StatusText.Text = L.F("Health check failed: {0}", ex.Message);
         }
         finally
         {
@@ -41,25 +41,25 @@ public partial class HealthView : UserControl
         var all = FindingsStore.All();
         if (all.Count == 0)
         {
-            Ui.Info("Run the health check (and optionally the network diagnosis and driver scan) first, then export.");
+            Ui.Info(L.T("Run the health check (and optionally the network diagnosis and driver scan) first, then export."));
             return;
         }
         var path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), $"PC-Health-Report-{DateTime.Now:yyyyMMdd-HHmm}.html");
-        File.WriteAllText(path, ReportExporter.BuildHtml(all, DateTime.Now));
+        File.WriteAllText(path, ReportExporter.BuildHtml(all, DateTime.Now), new System.Text.UTF8Encoding(true));
         Ui.Open(path);
     }
 
     private async void Dism_Click(object sender, RoutedEventArgs e) =>
-        await RunCheckAsync(DismButton, "Windows image check", HealthScanner.RunDismCheckAsync);
+        await RunCheckAsync(DismButton, L.T("Windows image check"), HealthScanner.RunDismCheckAsync);
 
     private async void Sfc_Click(object sender, RoutedEventArgs e) =>
-        await RunCheckAsync(SfcButton, "System file check", HealthScanner.RunSfcVerifyAsync);
+        await RunCheckAsync(SfcButton, L.T("System file check"), HealthScanner.RunSfcVerifyAsync);
 
     private async Task RunCheckAsync(Button button, string name, Func<Task<string>> run)
     {
         if (!Ui.EnsureAdmin(name)) return;
         button.IsEnabled = false;
-        CheckOutput.Text = $"{name} running… (read-only)";
+        CheckOutput.Text = L.F("{0} running… (read-only)", name);
         try
         {
             CheckOutput.Text = await run();

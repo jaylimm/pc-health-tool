@@ -28,11 +28,11 @@ public partial class FindingsList : UserControl
     {
         var all = All;
         ChipsPanel.Visibility = all.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
-        AllChip.Content = $"All ({all.Count})";
-        SetChip(CriticalChip, "Critical", all.Count(f => f.Severity == Severity.Critical));
-        SetChip(WarningChip, "Warning", all.Count(f => f.Severity == Severity.Warning));
-        SetChip(InfoChip, "Info", all.Count(f => f.Severity == Severity.Info));
-        SetChip(OkChip, "OK", all.Count(f => f.Severity == Severity.Ok));
+        AllChip.Content = L.F("All ({0})", all.Count);
+        SetChip(CriticalChip, L.T("Critical"), all.Count(f => f.Severity == Severity.Critical));
+        SetChip(WarningChip, L.T("Warning"), all.Count(f => f.Severity == Severity.Warning));
+        SetChip(InfoChip, L.T("Info"), all.Count(f => f.Severity == Severity.Info));
+        SetChip(OkChip, L.T("OK"), all.Count(f => f.Severity == Severity.Ok));
 
         // Keep the chosen filter unless it no longer matches anything.
         if (_severity is { } s && all.All(f => f.Severity != s)) AllChip.IsChecked = true;
@@ -41,7 +41,7 @@ public partial class FindingsList : UserControl
 
     private static void SetChip(RadioButton chip, string label, int count)
     {
-        chip.Content = $"{label} ({count})";
+        chip.Content = L.F("{0} ({1})", label, count);
         chip.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -63,11 +63,11 @@ public partial class FindingsList : UserControl
 
         var message = $"{action.Label}{Environment.NewLine}{Environment.NewLine}{finding.Title}";
         if (!string.IsNullOrEmpty(action.ConfirmText)) message += Environment.NewLine + Environment.NewLine + action.ConfirmText;
-        message += Environment.NewLine + "You can undo it from the Change history tab where possible.";
+        message += Environment.NewLine + L.T("You can undo it from the Change history tab where possible.");
         if (!Ui.Confirm(action.Label, message, action.Risk)) return;
 
         button.IsEnabled = false;
-        if (await Ui.RunAsync(action.Execute)) button.Content = "✓ Done";
+        if (await Ui.RunAsync(action.Execute)) button.Content = L.T("✓ Done");
         else button.IsEnabled = true;
     }
 }

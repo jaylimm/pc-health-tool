@@ -41,15 +41,15 @@ public sealed class StartupItem : ObservableObject
     private SafetyInfo? _safety;
     public SafetyInfo Safety => _safety ??= SafetyAdvisor.ForStartupItem(this);
 
-    public string EnabledText => Source == StartupSource.Service ? State : (Enabled ? "Enabled" : "Disabled") + (string.IsNullOrEmpty(State) ? "" : $" ({State})");
+    public string EnabledText => Source == StartupSource.Service ? State : (Enabled ? L.T("Enabled") : L.T("Disabled")) + (string.IsNullOrEmpty(State) ? "" : $" ({State})");
 
     public string SourceText => Source switch
     {
-        StartupSource.Registry => "Startup app (registry)",
-        StartupSource.StartupFolder => "Startup folder",
-        StartupSource.StoreApp => "Store app startup",
-        StartupSource.ScheduledTask => "Scheduled task",
-        _ => "Service",
+        StartupSource.Registry => L.T("Startup app (registry)"),
+        StartupSource.StartupFolder => L.T("Startup folder"),
+        StartupSource.StoreApp => L.T("Store app startup"),
+        StartupSource.ScheduledTask => L.T("Scheduled task"),
+        _ => L.T("Service"),
     };
 }
 
@@ -187,14 +187,14 @@ public static class StartupManager
             k.SetValue(item.ValueName, enabled ? EnabledApprovedValue() : DisabledApprovedValue(DateTime.UtcNow), RegistryValueKind.Binary);
         }
         item.Enabled = enabled;
-        ActionLog.Add(ActionKind.RegistryStartup, $"{(enabled ? "Enabled" : "Disabled")} startup app \"{item.Name}\"", new()
+        ActionLog.Add(ActionKind.RegistryStartup, enabled ? L.F("Enabled startup app \"{0}\"", item.Name) : L.F("Disabled startup app \"{0}\"", item.Name), new()
         {
             ["hive"] = item.Hive,
             ["key"] = item.ApprovedKey,
             ["value"] = item.ValueName,
             ["previous"] = previous is null ? "" : Convert.ToBase64String(previous),
         });
-        return $"\"{item.Name}\" will {(enabled ? "" : "no longer ")}start when you sign in.";
+        return enabled ? L.F("\"{0}\" will start when you sign in.", item.Name) : L.F("\"{0}\" will no longer start when you sign in.", item.Name);
     }
 
     public static string RestoreApprovedValue(string hive, string key, string valueName, string previousBase64)
@@ -204,7 +204,7 @@ public static class StartupManager
         using var k = root.CreateSubKey(key, writable: true);
         if (string.IsNullOrEmpty(previousBase64)) k.DeleteValue(valueName, throwOnMissingValue: false);
         else k.SetValue(valueName, Convert.FromBase64String(previousBase64), RegistryValueKind.Binary);
-        return $"Restored startup setting for \"{valueName}\".";
+        return L.F("Restored startup setting for \"{0}\".", valueName);
     }
 
     // ---------- Store / packaged apps (e.g. Microsoft Copilot) ----------
@@ -233,7 +233,7 @@ public static class StartupManager
                     StoreKey = $@"{StoreAppRoot}\{family}\{taskId}",
                     Enabled = state is 2 or 4,
                     IsLocked = state is 3 or 4,
-                    State = state switch { 1 => "turned off by you", 3 => "blocked by policy", 4 => "forced by policy", 0 => "off", _ => "" },
+                    State = state switch { 1 => L.T("turned off by you"), 3 => L.T("blocked by policy"), 4 => L.T("forced by policy"), 0 => L.T("off"), _ => "" },
                 };
             }
         }
@@ -242,23 +242,23 @@ public static class StartupManager
     public static string SetStoreAppState(string storeKey, int state, bool log = true)
     {
         using var k = Registry.CurrentUser.OpenSubKey(storeKey, writable: true)
-            ?? throw new InvalidOperationException("The app's startup entry no longer exists.");
+            ?? throw new InvalidOperationException(L.T("The app's startup entry no longer exists."));
         var previous = k.GetValue("State") is int p ? p : 0;
         k.SetValue("State", state, RegistryValueKind.DWord);
         if (log)
         {
-            ActionLog.Add(ActionKind.StoreAppStartup, $"{(state == 2 ? "Enabled" : "Disabled")} store app startup {storeKey.Split('\\')[^2]}",
+            ActionLog.Add(ActionKind.StoreAppStartup, state == 2 ? L.F("Enabled store app startup {0}", storeKey.Split('\\')[^2]) : L.F("Disabled store app startup {0}", storeKey.Split('\\')[^2]),
                 new() { ["key"] = storeKey, ["previous"] = previous.ToString() });
         }
-        return "Store app startup setting changed. Takes effect next time you sign in.";
+        return L.T("Store app startup setting changed. Takes effect next time you sign in.");
     }
 
     // ---------- Scheduled tasks ----------
 
     private static readonly Dictionary<int, string> TriggerNames = new()
     {
-        [0] = "On event", [1] = "One time", [2] = "Daily", [3] = "Weekly", [4] = "Monthly", [5] = "Monthly",
-        [6] = "When idle", [7] = "When created", [8] = "At startup", [9] = "At sign-in", [11] = "On lock/unlock",
+        [0] = L.T("On event"), [1] = L.T("One time"), [2] = L.T("Daily"), [3] = L.T("Weekly"), [4] = L.T("Monthly"), [5] = L.T("Monthly"),
+        [6] = L.T("When idle"), [7] = L.T("When created"), [8] = L.T("At startup"), [9] = L.T("At sign-in"), [11] = L.T("On lock/unlock"),
     };
 
     private static IEnumerable<StartupItem> ScanScheduledTasks(bool includeMicrosoft)
@@ -298,7 +298,7 @@ public static class StartupManager
                 var triggers = new List<string>();
                 dynamic trigs = def.Triggers;
                 for (int t = 1; t <= (int)trigs.Count; t++)
-                    triggers.Add(TriggerNames.GetValueOrDefault((int)trigs.Item(t).Type, "Other"));
+                    triggers.Add(TriggerNames.GetValueOrDefault((int)trigs.Item(t).Type, L.T("Other")));
 
                 var company = CompanyOf(ExtractExePath(Environment.ExpandEnvironmentVariables(command)));
                 string author = def.RegistrationInfo.Author ?? "";
@@ -313,7 +313,7 @@ public static class StartupManager
                     IsMicrosoft = isMicrosoftFolder || IsMicrosoftCompany(company),
                     TaskPath = (string)task.Path,
                     Enabled = (bool)task.Enabled,
-                    State = triggers.Count == 0 ? "no trigger" : string.Join(", ", triggers.Distinct()),
+                    State = triggers.Count == 0 ? L.T("no trigger") : string.Join(L.T(", "), triggers.Distinct()),
                 });
             }
             catch (Exception ex)
@@ -340,14 +340,14 @@ public static class StartupManager
         }
         catch (UnauthorizedAccessException)
         {
-            throw new InvalidOperationException("Windows denied the change. This task belongs to the system — click \"Restart as administrator\" and try again.");
+            throw new InvalidOperationException(L.T("Windows denied the change. This task belongs to the system — click \"Restart as administrator\" and try again."));
         }
         if (log)
         {
-            ActionLog.Add(ActionKind.ScheduledTask, $"{(enabled ? "Enabled" : "Disabled")} scheduled task {taskPath}",
+            ActionLog.Add(ActionKind.ScheduledTask, enabled ? L.F("Enabled scheduled task {0}", taskPath) : L.F("Disabled scheduled task {0}", taskPath),
                 new() { ["path"] = taskPath, ["previous"] = previous.ToString() });
         }
-        return $"Scheduled task {(enabled ? "enabled" : "disabled")}.";
+        return enabled ? L.T("Scheduled task enabled.") : L.T("Scheduled task disabled.");
     }
 
     // ---------- Services ----------
@@ -376,7 +376,7 @@ public static class StartupManager
                     IsLocked = isMs,
                     ServiceName = Wmi.Str(svc, "Name"),
                     Enabled = mode is "Auto" or "Boot" or "System",
-                    State = $"{(mode == "Auto" ? "Automatic" : mode)} · {Wmi.Str(svc, "State")}",
+                    State = $"{StartModeLabel(mode == "Auto" ? "Automatic" : mode)} · {ServiceStateLabel(Wmi.Str(svc, "State"))}",
                 };
             }
         }
@@ -386,17 +386,36 @@ public static class StartupManager
     {
         AdminHelper.RequireAdmin();
         using var svc = Wmi.Query(Wmi.Cimv2, $"SELECT Name, StartMode FROM Win32_Service WHERE Name='{Wmi.Escape(serviceName)}'").FirstOrDefault()
-            ?? throw new InvalidOperationException("Service not found.");
+            ?? throw new InvalidOperationException(L.T("Service not found."));
         var previous = Wmi.Str(svc, "StartMode") switch { "Auto" => "Automatic", var m => m };
         var code = Convert.ToInt32(svc.InvokeMethod("ChangeStartMode", [mode]));
-        if (code != 0) throw new InvalidOperationException($"Windows refused the change (error code {code}).");
+        if (code != 0) throw new InvalidOperationException(L.F("Windows refused the change (error code {0}).", code));
         if (log)
         {
-            ActionLog.Add(ActionKind.ServiceStartType, $"Changed service {serviceName} from {previous} to {mode}",
+            ActionLog.Add(ActionKind.ServiceStartType, L.F("Changed service {0} from {1} to {2}", serviceName, StartModeLabel(previous), StartModeLabel(mode)),
                 new() { ["name"] = serviceName, ["previous"] = previous });
         }
-        return $"Service set to {mode}. It won't start by itself after the next restart (apps can still start it when needed).";
+        return L.F("Service set to {0}. It won't start by itself after the next restart (apps can still start it when needed).", StartModeLabel(mode));
     }
+
+    /// <summary>Display label for a WMI start mode; the English value is still what is passed to WMI and stored for undo.</summary>
+    private static string StartModeLabel(string mode) => mode switch
+    {
+        "Automatic" => L.T("Automatic"),
+        "Manual" => L.T("Manual"),
+        "Disabled" => L.T("Disabled"),
+        _ => mode,
+    };
+
+    private static string ServiceStateLabel(string state) => state switch
+    {
+        "Running" => L.T("Running"),
+        "Stopped" => L.T("Stopped"),
+        "Paused" => L.T("Paused"),
+        "Start Pending" => L.T("Start Pending"),
+        "Stop Pending" => L.T("Stop Pending"),
+        _ => state,
+    };
 
     // ---------- Helpers ----------
 

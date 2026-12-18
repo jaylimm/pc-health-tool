@@ -32,7 +32,7 @@ public static class AdminHelper
     public static void RequireAdmin()
     {
         if (!IsAdmin)
-            throw new InvalidOperationException("This action needs administrator rights. Click \"Restart as administrator\" at the top of the window.");
+            throw new InvalidOperationException(L.T("This action needs administrator rights. Click \"Restart as administrator\" at the top of the window."));
     }
 }
 

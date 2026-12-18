@@ -54,19 +54,22 @@ public partial class SettingsView : UserControl
         RebuildGallery();
 
         FontBox.ItemsSource = FontManager.Available;
+        LanguageBox.ItemsSource = L.Choices.Select(c => c.Code == L.SystemLanguage
+            ? c with { Name = L.F("Windows display language ({0})", L.Choices.First(x => x.Code == L.Resolve(L.SystemLanguage)).Name) }
+            : c).ToList();
 
         ShortcutList.ItemsSource = new[]
         {
-            new Shortcut("Ctrl+1 … 7", "Go to a page (in sidebar order)"),
-            new Shortcut("Ctrl+,", "Open Settings"),
-            new Shortcut("Ctrl+F", "Search on the current page"),
-            new Shortcut("F5 or Ctrl+R", "Refresh / run the scan on this page"),
-            new Shortcut("Ctrl + / Ctrl −", "Bigger / smaller text"),
-            new Shortcut("Ctrl+0", "Reset text size"),
+            new Shortcut("Ctrl+1 … 7", L.T("Go to a page (in sidebar order)")),
+            new Shortcut("Ctrl+,", L.T("Open Settings")),
+            new Shortcut("Ctrl+F", L.T("Search on the current page")),
+            new Shortcut(L.T("F5 or Ctrl+R"), L.T("Refresh / run the scan on this page")),
+            new Shortcut("Ctrl + / Ctrl −", L.T("Bigger / smaller text")),
+            new Shortcut("Ctrl+0", L.T("Reset text size")),
         };
 
         var version = typeof(SettingsView).Assembly.GetName().Version;
-        AboutText.Text = $"PC Health Tool {version?.ToString(3)} · report-first, no AI, no telemetry. Settings and logs stay on this PC.";
+        AboutText.Text = L.F("PC Health Tool {0} · report-first, no AI, no telemetry. Settings and logs stay on this PC.", version?.ToString(3));
 
         ThemeManager.Changed += SyncFromSettings;
         IsVisibleChanged += (_, _) => { if (IsVisible) SyncFromSettings(); };
@@ -84,8 +87,8 @@ public partial class SettingsView : UserControl
         _themes.GroupDescriptions.Add(new PropertyGroupDescription(nameof(Theme.GroupLabel)));
         Gallery.ItemsSource = _themes;
 
-        var chips = new List<GroupChip> { new(null, $"All ({all.Count})") };
-        chips.AddRange(all.GroupBy(t => t.Group).Select(g => new GroupChip(g.Key, $"{g.Key} ({g.Count()})")));
+        var chips = new List<GroupChip> { new(null, L.F("All ({0})", all.Count)) };
+        chips.AddRange(all.GroupBy(t => t.Group).Select(g => new GroupChip(g.Key, L.F("{0} ({1})", g.First().GroupName, g.Count()))));
         GroupBox.ItemsSource = chips;
         GroupBox.SelectedItem = chips.FirstOrDefault(c => c.Group == selectedGroup) ?? chips[0];
         _themes.Refresh();
@@ -113,16 +116,18 @@ public partial class SettingsView : UserControl
         var s = AppSettings.Current;
         var current = ThemeManager.Current;
         Gallery.SelectedItem = current;
-        CurrentThemeText.Text = current.Name + (s.FollowWindowsTheme ? " · following Windows" : "");
+        CurrentThemeText.Text = current.DisplayName + (s.FollowWindowsTheme ? L.T(" · following Windows") : "");
         var customSelected = current.IsCustom && _editing is null;
         EditCustomButton.Visibility = DeleteCustomButton.Visibility = customSelected ? Visibility.Visible : Visibility.Collapsed;
         FollowWindowsBox.IsChecked = s.FollowWindowsTheme;
         HoverHelpBox.IsChecked = s.ShowHoverHelp;
+        LanguageBox.SelectedItem = ((IEnumerable<L.LanguageChoice>)LanguageBox.ItemsSource).FirstOrDefault(c => c.Code == s.Language)
+            ?? ((IEnumerable<L.LanguageChoice>)LanguageBox.ItemsSource).First();
         var i = Array.IndexOf(Scales, s.TextScale);
         ScaleBox.SelectedIndex = i >= 0 ? i : -1;
         var font = FontManager.Resolve(s.FontFamily, FontManager.Available);
         FontBox.SelectedItem = FontManager.Available.First(f => f.Name == font);
-        PreviewInfo.Text = $"{current.Name} · {font} · {s.TextScale:P0}";
+        PreviewInfo.Text = $"{current.DisplayName} · {font} · {s.TextScale:P0}";
         SyncInstall();
         _syncing = was;
     }
@@ -134,12 +139,12 @@ public partial class SettingsView : UserControl
         bool installed = AppInstaller.IsInstalled;
         InstallStatus.Text = installed
             ? (AppInstaller.IsRunningInstalled
-                ? $"Installed for your account in {AppInstaller.InstallDir}. Find it in the Start menu; remove it here or in Windows Settings → Apps."
-                : $"Installed in {AppInstaller.InstallDir}, but you're running another copy ({AppInstaller.CurrentExe}). Install again to update the installed app with this version.")
+                ? L.F("Installed for your account in {0}. Find it in the Start menu; remove it here or in Windows Settings → Apps.", AppInstaller.InstallDir)
+                : L.F("Installed in {0}, but you're running another copy ({1}). Install again to update the installed app with this version.", AppInstaller.InstallDir, AppInstaller.CurrentExe))
             : AppInstaller.CanInstallFromHere
-                ? $"Not installed. Running from {AppInstaller.CurrentExe}. Install to open it from the Start menu or a desktop shortcut."
-                : "Developer build: install from the published PcHealthTool.exe.";
-        InstallButton.Content = installed ? "Update installed app" : "Install as an app";
+                ? L.F("Not installed. Running from {0}. Install to open it from the Start menu or a desktop shortcut.", AppInstaller.CurrentExe)
+                : L.T("Developer build: install from the published PcHealthTool.exe.");
+        InstallButton.Content = installed ? L.T("Update installed app") : L.T("Install as an app");
         InstallButton.Visibility = AppInstaller.CanInstallFromHere && !AppInstaller.IsRunningInstalled ? Visibility.Visible : Visibility.Collapsed;
         UninstallButton.Visibility = OpenInstallButton.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
         DesktopShortcutBox.IsChecked = AppInstaller.HasDesktopShortcut;
@@ -155,14 +160,16 @@ public partial class SettingsView : UserControl
         }
         catch (Exception ex)
         {
-            Ui.Error(ex.Message, "Couldn't install");
+            Ui.Error(ex.Message, L.T("Couldn't install"));
             return false;
         }
 
         var answer = MessageBox.Show(
-            $"PC Health Tool is installed. Open it from the Start menu{(AppInstaller.HasDesktopShortcut ? " or the desktop shortcut" : "")}.{Environment.NewLine}{Environment.NewLine}" +
-            "Switch to the installed app now? This window closes and the installed app opens. The downloaded .exe is no longer needed, so you can delete it.",
-            "Installed", MessageBoxButton.YesNo, MessageBoxImage.Information);
+            (AppInstaller.HasDesktopShortcut
+                ? L.T("PC Health Tool is installed. Open it from the Start menu or the desktop shortcut.")
+                : L.T("PC Health Tool is installed. Open it from the Start menu.")) + Environment.NewLine + Environment.NewLine +
+            L.T("Switch to the installed app now? This window closes and the installed app opens. The downloaded .exe is no longer needed, so you can delete it."),
+            L.T("Installed"), MessageBoxButton.YesNo, MessageBoxImage.Information);
         if (answer != MessageBoxResult.Yes) return false;
 
         // "--restarted" makes the new copy wait until this one has exited (only one copy runs at a time).
@@ -182,6 +189,23 @@ public partial class SettingsView : UserControl
         if (AppInstaller.IsRunningInstalled) Application.Current.Shutdown();
         else SyncInstall();
     }
+
+    private void Language_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_syncing || LanguageBox.SelectedItem is not L.LanguageChoice choice || choice.Code == AppSettings.Current.Language) return;
+        AppSettings.Current.Language = choice.Code;
+        AppSettings.Current.Save();
+        if (L.Resolve(choice.Code) == L.Current) return;
+
+        // Shown in the new language as well, since that's the one the user is looking for.
+        var answer = MessageBox.Show(
+            L.T("The new language is used after the app restarts. Restart now?") + "\n\n" + LanguageChangePrompt(L.Resolve(choice.Code)),
+            L.T("Language"), MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (answer == MessageBoxResult.Yes) App.Restart();
+    }
+
+    private static string LanguageChangePrompt(string language) =>
+        language == L.Chinese ? "重新启动应用后将使用新的语言。现在重新启动吗？" : "The new language is used after the app restarts. Restart now?";
 
     private void OpenInstallFolder_Click(object sender, RoutedEventArgs e) => Ui.Open(AppInstaller.InstallDir);
 
@@ -225,19 +249,19 @@ public partial class SettingsView : UserControl
     {
         var data = ThemeManager.ToCustom(ThemeManager.Current, NextCustomName());
         data.Id = ThemeManager.CustomIdPrefix + Guid.NewGuid().ToString("N")[..8];
-        OpenEditor(data, "New theme");
+        OpenEditor(data, L.T("New theme"));
     }
 
     private void EditCustom_Click(object sender, RoutedEventArgs e)
     {
         var data = AppSettings.Current.CustomThemes.FirstOrDefault(c => c.Id == ThemeManager.Current.Id);
-        if (data is not null) OpenEditor(data.Clone(), "Edit theme");
+        if (data is not null) OpenEditor(data.Clone(), L.T("Edit theme"));
     }
 
     private void DeleteCustom_Click(object sender, RoutedEventArgs e)
     {
         var theme = ThemeManager.Current;
-        if (!theme.IsCustom || !Ui.Confirm("Delete theme", $"Delete your theme \"{theme.Name}\"?")) return;
+        if (!theme.IsCustom || !Ui.Confirm(L.T("Delete theme"), L.F("Delete your theme \"{0}\"?", theme.Name))) return;
         ThemeManager.DeleteCustom(theme.Id);
         var s = AppSettings.Current;
         s.Theme = ThemeManager.DefaultLightId;
@@ -251,8 +275,8 @@ public partial class SettingsView : UserControl
     {
         var names = ThemeManager.All.Select(t => t.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var n = 1;
-        while (names.Contains($"My theme {n}")) n++;
-        return $"My theme {n}";
+        while (names.Contains(L.F("My theme {0}", n))) n++;
+        return L.F("My theme {0}", n);
     }
 
     private void OpenEditor(CustomThemeData data, string title)
@@ -298,8 +322,8 @@ public partial class SettingsView : UserControl
     {
         if (_editing is null) return;
         var data = EditedData();
-        string? error = data.Name.Length == 0 ? "Give your theme a name."
-            : _rows.FirstOrDefault(r => !r.IsValid) is { } bad ? $"\"{bad.Label}\" isn't a valid colour. Use a hex code like #2F6B4F."
+        string? error = data.Name.Length == 0 ? L.T("Give your theme a name.")
+            : _rows.FirstOrDefault(r => !r.IsValid) is { } bad ? L.F("\"{0}\" isn't a valid colour. Use a hex code like #2F6B4F.", bad.Label)
             : null;
         if (error is not null)
         {

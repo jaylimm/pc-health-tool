@@ -13,7 +13,7 @@ public partial class DriversView : UserControl
     private async void Scan_Click(object sender, RoutedEventArgs e)
     {
         ScanButton.IsEnabled = false;
-        StatusText.Text = "Scanning drivers… (10–30 seconds)";
+        StatusText.Text = L.T("Scanning drivers… (10–30 seconds)");
         try
         {
             var (drivers, problems) = await Task.Run(() => (DriverScanner.ScanDrivers(), DriverScanner.ScanProblemDevices()));
@@ -23,11 +23,11 @@ public partial class DriversView : UserControl
             FindingsStore.Set("Drivers", findings);
             UpdateCategoryList();
             ApplyFilter();
-            StatusText.Text = $"{drivers.Count} drivers · {problems.Count} device problem(s) · {drivers.Count(d => d.Flag.Length > 0)} flagged as old";
+            StatusText.Text = L.F("{0} drivers · {1} device problem(s) · {2} flagged as old", drivers.Count, problems.Count, drivers.Count(d => d.Flag.Length > 0));
         }
         catch (Exception ex)
         {
-            StatusText.Text = "Scan failed: " + ex.Message;
+            StatusText.Text = L.F("Scan failed: {0}", ex.Message);
         }
         finally
         {
@@ -49,11 +49,11 @@ public partial class DriversView : UserControl
     private void UpdateCategoryList()
     {
         var present = _drivers.Select(d => d.Category).ToHashSet();
-        _chips = [new CategoryChip(null, "Drivers in every category")];
+        _chips = [new CategoryChip(null, L.T("Drivers in every category"))];
         foreach (var (category, classes) in DriverCategories.Map.Where(m => present.Contains(m.Category)))
-            _chips.Add(new CategoryChip(category, "Windows device classes: " + string.Join(", ", classes)));
+            _chips.Add(new CategoryChip(category, L.F("Windows device classes: {0}", string.Join(", ", classes))));
         if (present.Contains(DriverCategories.Other))
-            _chips.Add(new CategoryChip(DriverCategories.Other, "Device classes that don't fit the other groups"));
+            _chips.Add(new CategoryChip(DriverCategories.Other, L.T("Device classes that don't fit the other groups")));
         CategoryBox.ItemsSource = _chips;
         CategoryBox.SelectedIndex = 0;
         CategoryLabel.Visibility = _drivers.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -66,14 +66,14 @@ public partial class DriversView : UserControl
         var category = (CategoryBox.SelectedItem as CategoryChip)?.Category;
         var list = ListFilters.FilterDrivers(_drivers, show, category, SearchBox.Text, sort).ToList();
         DriversGrid.ItemsSource = list;
-        DriverCountText.Text = _drivers.Count == 0 ? "" : $"Showing {list.Count} of {_drivers.Count}";
+        DriverCountText.Text = _drivers.Count == 0 ? "" : L.F("Showing {0} of {1}", list.Count, _drivers.Count);
 
         // Chip counts follow the Show filter and search, so they match what clicking the chip would show.
         var counts = ListFilters.FilterDrivers(_drivers, show, null, SearchBox.Text, sort).GroupBy(d => d.Category).ToDictionary(g => g.Key, g => g.Count());
         foreach (var chip in _chips)
         {
             var n = chip.Category is null ? counts.Values.Sum() : counts.GetValueOrDefault(chip.Category);
-            chip.Label = $"{chip.Category ?? "All"} ({n})";
+            chip.Label = $"{(chip.Category is null ? L.T("All") : L.T(chip.Category))} ({n})";
         }
     }
 
@@ -89,18 +89,18 @@ public partial class DriversView : UserControl
     private async void WindowsUpdate_Click(object sender, RoutedEventArgs e)
     {
         WuButton.IsEnabled = false;
-        WuHint.Text = "Asking Windows Update… (can take a minute; nothing is downloaded or installed)";
+        WuHint.Text = L.T("Asking Windows Update… (can take a minute; nothing is downloaded or installed)");
         try
         {
             var updates = await Task.Run(DriverScanner.SearchWindowsUpdate);
             UpdatesGrid.ItemsSource = updates;
             WuHint.Text = updates.Count == 0
-                ? "Windows Update has no driver updates for this PC right now. For the newest drivers, also check your laptop maker's support page."
-                : $"{updates.Count} driver update(s) available. To install: Settings → Windows Update → Advanced options → Optional updates → Driver updates. Install one at a time and restart in between; important ones first (network, graphics, chipset).";
+                ? L.T("Windows Update has no driver updates for this PC right now. For the newest drivers, also check your laptop maker's support page.")
+                : L.F("{0} driver update(s) available. To install: Settings → Windows Update → Advanced options → Optional updates → Driver updates. Install one at a time and restart in between; important ones first (network, graphics, chipset).", updates.Count);
         }
         catch (Exception ex)
         {
-            WuHint.Text = "Windows Update check failed: " + ex.Message;
+            WuHint.Text = L.F("Windows Update check failed: {0}", ex.Message);
         }
         finally
         {

@@ -75,7 +75,7 @@ public static class ListFilters
                 _ => d.Flag.Length > 0 || d.IsKeyDevice,
             })
             .Where(d => string.IsNullOrEmpty(category) || d.Category == category)
-            .Where(d => TextMatches(query, d.DeviceName, d.Provider, d.Version, d.DeviceClass, d.Category));
+            .Where(d => TextMatches(query, d.DeviceName, d.Provider, d.Version, d.DeviceClass, d.Category, d.CategoryText));
 
         return sort switch
         {

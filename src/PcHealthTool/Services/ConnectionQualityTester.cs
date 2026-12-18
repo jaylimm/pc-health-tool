@@ -23,7 +23,7 @@ public sealed class PingStats
     /// <summary>Average change between consecutive replies.</summary>
     public double JitterMs => _rtts.Count < 2 ? 0 : _rtts.Zip(_rtts.Skip(1), (a, b) => Math.Abs(a - b)).Average();
 
-    public string Summary => Sent == 0 ? "–" : $"{Sent - Lost}/{Sent} replies · loss {LossPercent:0.#}% · avg {AvgMs:0} ms · max {MaxMs} ms · jitter {JitterMs:0} ms";
+    public string Summary => Sent == 0 ? "–" : L.F("{0}/{1} replies · loss {2:0.#}% · avg {3:0} ms · max {4} ms · jitter {5:0} ms", Sent - Lost, Sent, LossPercent, AvgMs, MaxMs, JitterMs);
 }
 
 public static class ConnectionQualityTester
@@ -67,15 +67,15 @@ public static class ConnectionQualityTester
 
     public static string Verdict(PingStats gateway, PingStats internet)
     {
-        if (gateway.Sent == 0) return "No data yet.";
+        if (gateway.Sent == 0) return L.T("No data yet.");
         if (gateway.LossPercent >= 2)
-            return "LOCAL problem: packets are lost between this PC and your router. Likely causes: cable or port, adapter power saving (EEE/Green Ethernet), or the Ethernet driver. Check the findings above.";
+            return L.T("LOCAL problem: packets are lost between this PC and your router. Likely causes: cable or port, adapter power saving (EEE/Green Ethernet), or the Ethernet driver. Check the findings above.");
         if (gateway.AvgMs > 10 || gateway.JitterMs > 10)
-            return "LOCAL connection is slow or unstable to the router (normally under 2 ms on Ethernet). Check the cable, power saving and driver.";
+            return L.T("LOCAL connection is slow or unstable to the router (normally under 2 ms on Ethernet). Check the cable, power saving and driver.");
         if (internet.LossPercent >= 2)
-            return "Your PC and router are fine, but packets are lost beyond the router: likely the modem/router WAN side or your internet provider. Restart the modem/router; contact your provider if it continues.";
+            return L.T("Your PC and router are fine, but packets are lost beyond the router: likely the modem/router WAN side or your internet provider. Restart the modem/router; contact your provider if it continues.");
         if (internet.AvgMs > 100 || internet.JitterMs > 30)
-            return "The connection works but the internet side is slow or unstable (high latency/jitter). Usually provider congestion or something on your network using bandwidth.";
-        return "Healthy: no packet loss and stable latency to both your router and the internet.";
+            return L.T("The connection works but the internet side is slow or unstable (high latency/jitter). Usually provider congestion or something on your network using bandwidth.");
+        return L.T("Healthy: no packet loss and stable latency to both your router and the internet.");
     }
 }

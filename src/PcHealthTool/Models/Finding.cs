@@ -1,3 +1,5 @@
+using PcHealthTool.Services;
+
 namespace PcHealthTool.Models;
 
 public enum Severity { Ok, Info, Warning, Critical }
@@ -27,10 +29,10 @@ public sealed class Finding
 
     public string SeverityIcon => Severity switch
     {
-        Severity.Critical => "●  CRITICAL",
-        Severity.Warning => "●  WARNING",
-        Severity.Info => "●  INFO",
-        _ => "●  OK",
+        Severity.Critical => L.T("●  CRITICAL"),
+        Severity.Warning => L.T("●  WARNING"),
+        Severity.Info => L.T("●  INFO"),
+        _ => L.T("●  OK"),
     };
 
     public string SeverityColor => SeverityToColor(Severity);
@@ -51,7 +53,23 @@ public sealed class Finding
         _ => "\uE73E",
     };
 
-    public string SeverityLabel => Severity == Severity.Ok ? "OK" : Severity.ToString();
+    public string SeverityLabel => SeverityText(Severity);
+
+    public static string SeverityText(Severity s) => s switch
+    {
+        Severity.Critical => L.T("Critical"),
+        Severity.Warning => L.T("Warning"),
+        Severity.Info => L.T("Info"),
+        _ => L.T("OK"),
+    };
+
+    public static string RiskText(RiskLevel r) => r switch
+    {
+        RiskLevel.Low => L.T("Low"),
+        RiskLevel.Medium => L.T("Medium"),
+        RiskLevel.High => L.T("High"),
+        _ => L.T("None"),
+    };
 
     public bool HasFixSteps => FixSteps.Count > 0;
     public bool HasAction => Action is not null;
@@ -60,7 +78,7 @@ public sealed class Finding
     public string FixStepsText => string.Join(Environment.NewLine, FixSteps.Select((s, i) => $"{i + 1}. {s}"));
 
     public string FixRiskText =>
-        $"Risk of fix: {FixRisk}" + (FixNeedsAdmin ? "  ·  Needs administrator" : "");
+        L.F("Risk of fix: {0}", RiskText(FixRisk)) + (FixNeedsAdmin ? L.T("  ·  Needs administrator") : "");
 
     public static string SeverityToColor(Severity s) => s switch
     {

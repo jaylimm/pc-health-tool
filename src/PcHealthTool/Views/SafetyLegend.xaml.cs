@@ -13,10 +13,10 @@ public partial class SafetyLegend : UserControl
         InitializeComponent();
         Items.ItemsSource = new[]
         {
-            new Entry(new(SafetyLevel.Safe, "Fine to change."), "fine"),
-            new Entry(new(SafetyLevel.Caution, "May affect a feature."), "may break a feature"),
-            new Entry(new(SafetyLevel.Avoid, "Security or Windows component."), "leave it"),
-            new Entry(new(SafetyLevel.Locked, "Can't be changed here."), "can't change"),
+            new Entry(new(SafetyLevel.Safe, L.T("Fine to change.")), L.T("fine")),
+            new Entry(new(SafetyLevel.Caution, L.T("May affect a feature.")), L.T("may break a feature")),
+            new Entry(new(SafetyLevel.Avoid, L.T("Security or Windows component.")), L.T("leave it")),
+            new Entry(new(SafetyLevel.Locked, L.T("Can't be changed here.")), L.T("can't change")),
         };
     }
 }

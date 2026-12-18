@@ -34,7 +34,7 @@ public partial class HistoryView : UserControl
     }
 
     private void UpdateCount() =>
-        CountText.Text = _view.Count == ActionLog.Entries.Count ? $"{ActionLog.Entries.Count} changes" : $"Showing {_view.Count} of {ActionLog.Entries.Count}";
+        CountText.Text = _view.Count == ActionLog.Entries.Count ? L.F("{0} changes", ActionLog.Entries.Count) : L.F("Showing {0} of {1}", _view.Count, ActionLog.Entries.Count);
 
     private void Filter_Changed(object sender, SelectionChangedEventArgs e) => RefreshFilter();
 
@@ -46,7 +46,7 @@ public partial class HistoryView : UserControl
     private async void Undo_Click(object sender, RoutedEventArgs e)
     {
         if (Grid.SelectedItem is not ActionLogEntry { CanUndo: true } entry) return;
-        if (!Ui.Confirm("Undo change", $"Undo: {entry.Description}?", RiskLevel.Low)) return;
+        if (!Ui.Confirm(L.T("Undo change"), L.F("Undo: {0}?", entry.Description), RiskLevel.Low)) return;
         await Ui.RunAsync(() => ActionLog.UndoAsync(entry));
         UndoButton.IsEnabled = entry.CanUndo;
         UpdateCount();

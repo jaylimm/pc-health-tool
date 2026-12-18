@@ -44,7 +44,7 @@ public sealed class ActionLogEntry : ObservableObject
     }
 
     [JsonIgnore] public bool CanUndo => !Undone && UndoData.Count > 0;
-    [JsonIgnore] public string StatusText => Undone ? "Undone" : UndoData.Count > 0 ? "Can undo" : "Cannot be undone";
+    [JsonIgnore] public string StatusText => Undone ? L.T("Undone") : UndoData.Count > 0 ? L.T("Can undo") : L.T("Cannot be undone");
 }
 
 /// <summary>Every change the app makes is recorded here so it can be reviewed and, where possible, undone.</summary>
@@ -86,7 +86,7 @@ public static class ActionLog
 
     public static async Task<string> UndoAsync(ActionLogEntry entry)
     {
-        if (!entry.CanUndo) return "This action cannot be undone.";
+        if (!entry.CanUndo) return L.T("This action cannot be undone.");
         var d = entry.UndoData;
         string result = entry.Kind switch
         {
@@ -96,7 +96,7 @@ public static class ActionLog
             ActionKind.ServiceStartType => await Task.Run(() => StartupManager.ChangeServiceStartMode(d["name"], d["previous"], log: false)),
             ActionKind.AdapterPowerManagement => await Task.Run(() => NetworkDiagnostics.SetAllowPowerOff(d["instance"], bool.Parse(d["previous"]), log: false)),
             ActionKind.AdapterAdvancedProperty => await NetworkDiagnostics.SetAdvancedPropertyAsync(d["adapter"], d["keyword"], d["previous"], d["display"], log: false),
-            _ => "This action cannot be undone.",
+            _ => L.T("This action cannot be undone."),
         };
         entry.Undone = true;
         Save();

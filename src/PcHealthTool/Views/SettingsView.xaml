@@ -1,4 +1,4 @@
-<UserControl x:Class="PcHealthTool.Views.SettingsView"
+﻿<UserControl x:Class="PcHealthTool.Views.SettingsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
@@ -50,9 +50,9 @@
                 <DockPanel Margin="4,7,4,0">
                     <TextBlock x:Name="Check" DockPanel.Dock="Right" Text="&#xE73E;" FontFamily="{StaticResource IconFont}" FontSize="12"
                                Foreground="{DynamicResource Accent}" Visibility="Collapsed" VerticalAlignment="Center" />
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                 </DockPanel>
-                <TextBlock Margin="4,1,4,0" Text="{Binding Subtitle}" FontSize="11.5" Foreground="{DynamicResource TextMuted}" />
+                <TextBlock Margin="4,1,4,0" Text="{Binding DisplaySubtitle}" FontSize="11.5" Foreground="{DynamicResource TextMuted}" />
             </StackPanel>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
@@ -178,8 +178,13 @@
             <!-- Text & font -->
             <Border Style="{StaticResource Card}">
                 <StackPanel>
-                    <TextBlock Text="Text &amp; font" Style="{StaticResource CardTitle}" />
+                    <TextBlock Text="Language &amp; text" Style="{StaticResource CardTitle}" />
                     <TextBlock Text="Zoom the whole app anytime with Ctrl + Plus, Ctrl + Minus or Ctrl + 0." Style="{StaticResource StatusLine}" Margin="0,2,0,14" />
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                        <TextBlock Text="Language" Style="{StaticResource FieldLabel}" Width="80" VerticalAlignment="Center" />
+                        <ComboBox x:Name="LanguageBox" Width="380" SelectionChanged="Language_Changed" DisplayMemberPath="Name"
+                                  ToolTip="Language of the app. Takes effect after the app restarts." />
+                    </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                         <TextBlock Text="Font" Style="{StaticResource FieldLabel}" Width="80" VerticalAlignment="Center" />
                         <ComboBox x:Name="FontBox" Width="380" SelectionChanged="Font_Changed"

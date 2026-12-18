@@ -15,7 +15,9 @@ public sealed class DriverInfo
 
     public string DateText => Date?.ToString("yyyy-MM-dd") ?? "";
     public string Category => DriverCategories.For(DeviceClass);
-    public string AgeText => Date is { } d ? $"{(DateTime.Now - d).TotalDays / 365.25:0.0} yrs" : "";
+    public string CategoryText => L.T(Category);
+    public string FlagText => Flag.Length == 0 ? "" : L.T(Flag);
+    public string AgeText => Date is { } d ? L.F("{0:0.0} yrs", (DateTime.Now - d).TotalDays / 365.25) : "";
 }
 
 public sealed record ProblemDevice(string Name, string DeviceClass, int ErrorCode, string Meaning);
@@ -86,7 +88,7 @@ public static class DriverScanner
             {
                 var code = Convert.ToInt32(Wmi.Get<uint?>(d, "ConfigManagerErrorCode") ?? 0);
                 if (code == 45) continue; // not currently connected — normal for unplugged devices
-                list.Add(new ProblemDevice(Wmi.Str(d, "Name") is { Length: > 0 } n ? n : "(unknown device)", Wmi.Str(d, "PNPClass"), code, ErrorMeaning(code)));
+                list.Add(new ProblemDevice(Wmi.Str(d, "Name") is { Length: > 0 } n ? n : L.T("(unknown device)"), Wmi.Str(d, "PNPClass"), code, ErrorMeaning(code)));
             }
         }
         return list;
@@ -94,21 +96,21 @@ public static class DriverScanner
 
     public static string ErrorMeaning(int code) => code switch
     {
-        1 or 3 or 18 => "Driver problem — reinstall or update the driver",
-        10 => "Device cannot start — usually a driver problem",
-        12 => "Not enough free resources",
-        14 => "Restart required",
-        19 or 39 => "Driver/registry configuration is damaged — reinstall the driver",
-        21 or 47 => "Windows is removing the device",
-        22 => "Device is disabled",
-        24 => "Device not present or not working",
-        28 => "Driver not installed",
-        31 => "Driver failed to load",
-        32 => "Driver service is disabled",
-        43 => "Device reported a problem and was stopped (driver or hardware fault)",
-        48 => "Driver blocked — known to be incompatible",
-        52 => "Driver signature cannot be verified",
-        _ => $"Device Manager error code {code}",
+        1 or 3 or 18 => L.T("Driver problem — reinstall or update the driver"),
+        10 => L.T("Device cannot start — usually a driver problem"),
+        12 => L.T("Not enough free resources"),
+        14 => L.T("Restart required"),
+        19 or 39 => L.T("Driver/registry configuration is damaged — reinstall the driver"),
+        21 or 47 => L.T("Windows is removing the device"),
+        22 => L.T("Device is disabled"),
+        24 => L.T("Device not present or not working"),
+        28 => L.T("Driver not installed"),
+        31 => L.T("Driver failed to load"),
+        32 => L.T("Driver service is disabled"),
+        43 => L.T("Device reported a problem and was stopped (driver or hardware fault)"),
+        48 => L.T("Driver blocked — known to be incompatible"),
+        52 => L.T("Driver signature cannot be verified"),
+        _ => L.F("Device Manager error code {0}", code),
     };
 
     /// <summary>Asks Windows Update which driver updates are available. Read-only — nothing is installed.</summary>
@@ -132,7 +134,7 @@ public static class DriverScanner
 
     public static List<Finding> ToFindings(List<DriverInfo> drivers, List<ProblemDevice> problems)
     {
-        const string cat = "Drivers";
+        var cat = L.T("Drivers");
         var findings = new List<Finding>();
         foreach (var p in problems)
         {
@@ -140,11 +142,11 @@ public static class DriverScanner
             {
                 Category = cat,
                 Severity = p.ErrorCode == 22 ? Severity.Info : Severity.Warning,
-                Title = $"{p.Name}: {p.Meaning}",
-                Detail = $"Class: {p.DeviceClass}. Device Manager error code {p.ErrorCode}.",
+                Title = L.F("{0}: {1}", p.Name, p.Meaning),
+                Detail = L.F("Class: {0}. Device Manager error code {1}.", p.DeviceClass, p.ErrorCode),
                 FixSteps = p.ErrorCode == 22
-                    ? ["If you didn't disable it on purpose: Device Manager → right-click the device → Enable device."]
-                    : ["Click \"Check Windows Update for drivers\" in this tab.", "Or download the driver from your laptop maker's support page.", "Device Manager → right-click the device → Uninstall device → restart (Windows reinstalls it)."],
+                    ? [L.T("If you didn't disable it on purpose: Device Manager → right-click the device → Enable device.")]
+                    : [L.T("Click \"Check Windows Update for drivers\" in this tab."), L.T("Or download the driver from your laptop maker's support page."), L.T("Device Manager → right-click the device → Uninstall device → restart (Windows reinstalls it).")],
                 FixRisk = RiskLevel.Medium, FixNeedsAdmin = true,
             });
         }
@@ -155,21 +157,21 @@ public static class DriverScanner
             findings.Add(new Finding
             {
                 Category = cat, Severity = Severity.Warning,
-                Title = $"{oldKey.Count} important device driver(s) older than {OldAfterYears} years",
+                Title = L.F("{0} important device driver(s) older than {1} years", oldKey.Count, OldAfterYears),
                 Detail = string.Join(Environment.NewLine, oldKey.Take(10).Select(d => $"• {d.DeviceName} — {d.Version} ({d.DateText})")),
                 FixSteps =
                 [
-                    "Use your laptop maker's official tool or support page (Lenovo Vantage, Dell SupportAssist, HP Support Assistant, ASUS MyASUS).",
-                    "For graphics: NVIDIA App / AMD Adrenalin / Intel Driver & Support Assistant.",
-                    "Avoid third-party \"driver updater\" apps — many bundle adware.",
-                    "Create a restore point before updating; restart after each driver install.",
+                    L.T("Use your laptop maker's official tool or support page (Lenovo Vantage, Dell SupportAssist, HP Support Assistant, ASUS MyASUS)."),
+                    L.T("For graphics: NVIDIA App / AMD Adrenalin / Intel Driver & Support Assistant."),
+                    L.T("Avoid third-party \"driver updater\" apps — many bundle adware."),
+                    L.T("Create a restore point before updating; restart after each driver install."),
                 ],
                 FixRisk = RiskLevel.Medium, FixNeedsAdmin = true,
             });
         }
 
         if (findings.Count == 0)
-            findings.Add(new Finding { Category = cat, Severity = Severity.Ok, Title = "No problem devices or outdated important drivers found" });
+            findings.Add(new Finding { Category = cat, Severity = Severity.Ok, Title = L.T("No problem devices or outdated important drivers found") });
         return findings;
     }
 }

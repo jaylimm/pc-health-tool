@@ -37,7 +37,7 @@ public static class AppInstaller
     /// <summary>Copies this exe into the install folder and creates shortcuts. Returns the installed exe path.</summary>
     public static string Install(bool desktopShortcut)
     {
-        if (!CanInstallFromHere) throw new InvalidOperationException("Install from the published PcHealthTool.exe (this is a developer build).");
+        if (!CanInstallFromHere) throw new InvalidOperationException(L.T("Install from the published PcHealthTool.exe (this is a developer build)."));
         Directory.CreateDirectory(InstallDir);
         if (!IsRunningInstalled) File.Copy(CurrentExe, InstalledExe, overwrite: true);
 
@@ -100,7 +100,7 @@ public static class AppInstaller
 
     private static void CreateShortcut(string lnkPath, string target)
     {
-        var shellType = Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException("Windows Script Host is not available.");
+        var shellType = Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException(L.T("Windows Script Host is not available."));
         dynamic shell = Activator.CreateInstance(shellType)!;
         try
         {
@@ -108,7 +108,7 @@ public static class AppInstaller
             link.TargetPath = target;
             link.WorkingDirectory = Path.GetDirectoryName(target);
             link.IconLocation = target + ",0";
-            link.Description = "Diagnose Ethernet drops, drivers, startup apps and PC health";
+            link.Description = L.T("Diagnose Ethernet drops, drivers, startup apps and PC health");
             link.Save();
         }
         finally

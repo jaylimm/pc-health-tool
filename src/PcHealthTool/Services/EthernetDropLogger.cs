@@ -3,7 +3,49 @@ using Microsoft.Win32;
 
 namespace PcHealthTool.Services;
 
-public sealed record DropLogEntry(DateTime Time, string Adapter, string Event, string Details);
+/// <summary>One logged link change. Event/Details stay English (CSV file, tray matching); use EventText/DetailsText for display.</summary>
+public sealed record DropLogEntry(DateTime Time, string Adapter, string Event, string Details)
+{
+    public string EventText => DisplayEvent(Event);
+
+    public string DetailsText
+    {
+        get
+        {
+            if (Details == "initial state") return L.T("initial state");
+            if (Details.StartsWith("was: ", StringComparison.Ordinal))
+            {
+                var parts = Details["was: ".Length..].Split(" · ");
+                if (parts.Length == 3) return L.F("was: {0} · {1} · {2}", DisplayEvent(parts[0]), DisplayDetail(parts[1]), DisplayDetail(parts[2]));
+            }
+            return Details;
+        }
+    }
+
+    private static string DisplayEvent(string e) => e switch
+    {
+        "Logger started" => L.T("Logger started"),
+        "Logger stopped" => L.T("Logger stopped"),
+        "PC woke from sleep" => L.T("PC woke from sleep"),
+        "PC going to sleep" => L.T("PC going to sleep"),
+        "Adapter disabled" => L.T("Adapter disabled"),
+        "Auto re-enabled" => L.T("Auto re-enabled"),
+        "Auto re-enable failed" => L.T("Auto re-enable failed"),
+        "Logger error" => L.T("Logger error"),
+        _ when e.StartsWith("Connected ", StringComparison.Ordinal) && e.EndsWith(" Mbps", StringComparison.Ordinal) => L.F("Connected {0} Mbps", e["Connected ".Length..^" Mbps".Length]),
+        _ when e.StartsWith("No link (", StringComparison.Ordinal) && e.EndsWith(')') => L.F("No link ({0})", e["No link (".Length..^1]),
+        _ => e,
+    };
+
+    private static string DisplayDetail(string d) => d switch
+    {
+        "within 2 min of waking from sleep" => L.T("within 2 min of waking from sleep"),
+        "while PC was in use" => L.T("while PC was in use"),
+        "on battery" => L.T("on battery"),
+        "plugged in" => L.T("plugged in"),
+        _ => d,
+    };
+}
 
 /// <summary>Watches the Ethernet adapter(s) in the background and records every link change to a CSV file.</summary>
 public sealed class EthernetDropLogger : IDisposable
