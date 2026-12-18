@@ -21,7 +21,9 @@ Themes, fonts and text size can be changed in **Settings**.
 
 ## Getting started
 
-1. Copy `PcHealthTool.exe` to the PC and run it. .NET is bundled, so nothing else needs to be installed.
+**[Download PcHealthTool.exe](https://github.com/jaylimm/pc-health-tool/releases/latest/download/PcHealthTool.exe)** (Windows 10/11 x64), or see all [releases](https://github.com/jaylimm/pc-health-tool/releases).
+
+1. Run `PcHealthTool.exe`. .NET is bundled, so nothing else needs to be installed.
 2. Click **Install** in the banner. This adds the app to the Start menu, the desktop and **Settings → Apps** for your account only, and doesn't need admin rights. You can then delete the downloaded exe.
 3. For admin-only actions (services, adapter settings, `DISM`/`sfc`), click **Restart as administrator** at the bottom of the sidebar.
 
