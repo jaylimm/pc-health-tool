@@ -377,3 +377,55 @@ public class ShortcutIconTests
     public void IconFileFromLocation_UsesFirstIconOnly(string location, string expected) =>
         Assert.Equal(expected, StartupManager.IconFileFromLocation(location));
 }
+public class UpdateCheckerTests
+{
+    [Theory]
+    [InlineData("v0.7.0", "0.7.0")]
+    [InlineData("V1.2", "1.2.0")]
+    [InlineData("0.6.0+6d470f0d075c", "0.6.0")]
+    [InlineData("v2.0.1-beta", "2.0.1")]
+    [InlineData("latest", null)]
+    [InlineData("", null)]
+    public void ParseTag_ReadsReleaseAndFileVersions(string tag, string? expected) =>
+        Assert.Equal(expected, UpdateChecker.ParseTag(tag)?.ToString());
+
+    private const string Release = """
+        {"tag_name":"v9.1.0","html_url":"https://github.com/jaylimm/pc-health-tool/releases/tag/v9.1.0",
+         "assets":[{"name":"notes.txt","browser_download_url":"https://github.com/jaylimm/pc-health-tool/releases/download/v9.1.0/notes.txt","size":5},
+                   {"name":"PcHealthTool.exe","browser_download_url":"https://github.com/jaylimm/pc-health-tool/releases/download/v9.1.0/PcHealthTool.exe","size":123}]}
+        """;
+
+    [Fact]
+    public void ParseRelease_FindsTheExeAndVersion()
+    {
+        var info = UpdateChecker.ParseRelease(Release)!;
+        Assert.Equal(new Version(9, 1, 0), info.Version);
+        Assert.EndsWith("/v9.1.0/PcHealthTool.exe", info.DownloadUrl);
+        Assert.Equal(123, info.Size);
+        Assert.True(UpdateChecker.IsNewer(info));
+    }
+
+    [Fact]
+    public void ParseRelease_IgnoresDownloadsFromOtherSites()
+    {
+        var info = UpdateChecker.ParseRelease(Release.Replace("https://github.com/jaylimm/pc-health-tool/releases/download/v9.1.0/PcHealthTool.exe", "https://example.com/PcHealthTool.exe"))!;
+        Assert.Null(info.DownloadUrl);
+    }
+
+    [Fact]
+    public void ParseRelease_WithoutVersionTag_IsNull() =>
+        Assert.Null(UpdateChecker.ParseRelease("""{"tag_name":"nightly","assets":[]}"""));
+
+    [Theory]
+    [InlineData(false, null, false)]
+    [InlineData(true, null, true)]
+    [InlineData(true, -2.0, false)]
+    [InlineData(true, -25.0, true)]
+    [InlineData(true, 5.0, true)] // clock moved back: check again
+    public void CheckIsDue_AtMostOncePerDay(bool enabled, double? hoursSinceLast, bool expected)
+    {
+        var now = new DateTime(2026, 12, 18, 12, 0, 0);
+        var s = new AppSettings { CheckForUpdates = enabled, LastUpdateCheck = hoursSinceLast is { } h ? now.AddHours(h) : null };
+        Assert.Equal(expected, UpdateChecker.CheckIsDue(s, now));
+    }
+}

@@ -46,19 +46,17 @@ public static class AppInstaller
 
         using (var key = Registry.CurrentUser.CreateSubKey(UninstallKey, writable: true))
         {
-            var version = typeof(AppInstaller).Assembly.GetName().Version;
             key.SetValue("DisplayName", AppName);
             key.SetValue("DisplayIcon", InstalledExe + ",0");
-            key.SetValue("DisplayVersion", version?.ToString(3) ?? "");
             key.SetValue("Publisher", "jaylimm");
             key.SetValue("InstallLocation", InstallDir);
             key.SetValue("InstallDate", DateTime.Now.ToString("yyyyMMdd"));
             key.SetValue("UninstallString", $"\"{InstalledExe}\" --uninstall");
             key.SetValue("URLInfoAbout", "https://github.com/jaylimm/pc-health-tool");
-            key.SetValue("EstimatedSize", (int)(new FileInfo(InstalledExe).Length / 1024), RegistryValueKind.DWord);
             key.SetValue("NoModify", 1, RegistryValueKind.DWord);
             key.SetValue("NoRepair", 1, RegistryValueKind.DWord);
         }
+        RefreshRegistration();
 
         // "Start with Windows" should launch the installed copy, not the old download.
         using (var run = Registry.CurrentUser.OpenSubKey(RunKey, writable: true))
@@ -67,6 +65,15 @@ public static class AppInstaller
                 run.SetValue(RunValue, $"\"{InstalledExe}\" --tray");
         }
         return InstalledExe;
+    }
+
+    /// <summary>Updates the version and size shown in Settings → Apps (after an install or update).</summary>
+    public static void RefreshRegistration(string? version = null)
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(UninstallKey, writable: true);
+        if (key is null || !File.Exists(InstalledExe)) return;
+        key.SetValue("DisplayVersion", version ?? typeof(AppInstaller).Assembly.GetName().Version?.ToString(3) ?? "");
+        key.SetValue("EstimatedSize", (int)(new FileInfo(InstalledExe).Length / 1024), RegistryValueKind.DWord);
     }
 
     public static void SetDesktopShortcut(bool on)

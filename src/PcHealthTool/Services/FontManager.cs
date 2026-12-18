@@ -36,6 +36,39 @@ public static class FontManager
 
     private static IReadOnlyList<FontChoice>? _available;
 
+    public const string DefaultChineseFont = "Microsoft YaHei UI";
+
+    /// <summary>Fonts for Chinese characters. Windows includes most of these; Noto Sans SC is an optional download.</summary>
+    public static readonly FontChoice[] ChineseCandidates =
+    [
+        new(DefaultChineseFont, L.T("Microsoft YaHei · Windows standard · default")),
+        new("DengXian", L.T("DengXian · modern and light")),
+        new("Noto Sans SC", L.T("Noto Sans SC · clean, by Google and Adobe")),
+        new("SimHei", L.T("SimHei · bold and plain")),
+        new("KaiTi", L.T("KaiTi · brush-style handwriting")),
+        new("SimSun", L.T("SimSun · classic print style")),
+        new("FangSong", L.T("FangSong · elegant print style")),
+    ];
+
+    private static IReadOnlyList<FontChoice>? _availableChinese;
+
+    public static IReadOnlyList<FontChoice> AvailableChinese => _availableChinese ??= FilterChinese(Fonts.SystemFontFamilies.Select(f => f.Source));
+
+    public static IReadOnlyList<FontChoice> FilterChinese(IEnumerable<string> installed)
+    {
+        var set = new HashSet<string>(installed, StringComparer.OrdinalIgnoreCase);
+        return ChineseCandidates.Where(c => c.Name == DefaultChineseFont || set.Contains(c.Name)).ToList();
+    }
+
+    public static string ResolveChinese(string? name, IReadOnlyList<FontChoice> available) =>
+        available.FirstOrDefault(c => string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase))?.Name ?? DefaultChineseFont;
+
+    /// <summary>
+    /// The font list for the whole app. In Chinese the Latin font comes first and Chinese characters fall through
+    /// to the Chinese font, so both scripts get a font designed for them.
+    /// </summary>
+    public static string Compose(string latin, string chinese, bool isChinese) => isChinese ? $"{latin}, {chinese}" : latin;
+
     public static IReadOnlyList<FontChoice> Available => _available ??= Filter(Fonts.SystemFontFamilies.Select(f => f.Source));
 
     /// <summary>Candidates that are installed, in display order.</summary>
@@ -55,7 +88,7 @@ public static class FontManager
     public static void Apply(string? name, double scale)
     {
         var resources = Application.Current.Resources;
-        resources["AppFont"] = new FontFamily(Resolve(name, Available));
+        resources["AppFont"] = new FontFamily(Compose(Resolve(name, Available), ResolveChinese(AppSettings.Current.ChineseFont, AvailableChinese), L.IsChinese));
         // Tooltips open in their own popup window, so the page zoom doesn't reach them.
         resources["ToolTipFontSize"] = Math.Round(13 * scale, 1);
         Changed?.Invoke();

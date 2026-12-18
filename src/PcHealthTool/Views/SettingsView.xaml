@@ -199,6 +199,20 @@
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                     </StackPanel>
+                    <StackPanel x:Name="ChineseFontRow" Orientation="Horizontal" Margin="0,0,0,10" Visibility="Collapsed">
+                        <TextBlock Text="Chinese font" Style="{StaticResource FieldLabel}" Width="80" VerticalAlignment="Center" />
+                        <ComboBox x:Name="ChineseFontBox" Width="380" SelectionChanged="ChineseFont_Changed"
+                                  ToolTip="Font used for Chinese characters. English letters and numbers keep the font above. Only fonts installed on this PC are listed.">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="{Binding Note}" FontFamily="{Binding Family}" FontSize="14" />
+                                        <TextBlock Text="{Binding Name}" Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="Size" Style="{StaticResource FieldLabel}" Width="80" />
                         <ListBox x:Name="ScaleBox" Style="{StaticResource ChipList}" SelectionChanged="Scale_Changed">
@@ -269,6 +283,21 @@
                             <TextBlock Text="Desktop shortcut" />
                             <TextBlock Text="An icon on your desktop that opens PC Health Tool" FontSize="12" Foreground="{DynamicResource TextMuted}" />
                         </StackPanel>
+                    </DockPanel>
+                    <Border Height="1" Background="{DynamicResource BorderBrushLight}" Margin="0,6" />
+                    <DockPanel Margin="0,6">
+                        <CheckBox x:Name="CheckUpdatesBox" DockPanel.Dock="Right" Margin="0" Checked="CheckUpdates_Changed" Unchecked="CheckUpdates_Changed"
+                                  ToolTip="Once a day, ask GitHub whether a newer version has been released" />
+                        <StackPanel>
+                            <TextBlock Text="Check for updates automatically" />
+                            <TextBlock Text="Once a day the app asks GitHub for the latest release. Nothing about your PC is sent. Updates are only installed when you click Download &amp; update."
+                                       FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </DockPanel>
+                    <DockPanel Margin="0,6,0,0">
+                        <Button x:Name="CheckNowButton" Content="Check now" DockPanel.Dock="Left" Click="CheckNow_Click" Margin="0,0,12,0"
+                                ToolTip="Ask GitHub now whether a newer version is available. If there is one, a banner offers to download and install it." />
+                        <TextBlock x:Name="UpdateStatus" Style="{StaticResource StatusLine}" VerticalAlignment="Center" TextWrapping="Wrap" />
                     </DockPanel>
                 </StackPanel>
             </Border>

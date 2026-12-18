@@ -21,7 +21,7 @@
                 </Border>
                 <TextBlock Text="PC Health" FontSize="16" FontWeight="SemiBold" TextOptions.TextFormattingMode="Ideal" VerticalAlignment="Center" Margin="10,0,8,0" />
                 <Border CornerRadius="9" Background="{DynamicResource ChipBackground}" Padding="7,1" VerticalAlignment="Center">
-                    <TextBlock Text="v0.6" FontSize="11" Foreground="{DynamicResource TextMuted}" />
+                    <TextBlock x:Name="VersionBadge" FontSize="11" Foreground="{DynamicResource TextMuted}" />
                 </Border>
             </StackPanel>
 
@@ -148,6 +148,26 @@
                             <TextBlock Text="Install PC Health Tool as an app?" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}" />
                             <TextBlock Text="Open it from the Start menu or a desktop shortcut instead of finding this .exe each time." TextWrapping="Wrap"
                                        Foreground="{DynamicResource AccentText}" FontSize="12.5" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <Border x:Name="UpdateBanner" DockPanel.Dock="Top" Margin="40,0,36,14" Padding="16,10" CornerRadius="10" Visibility="Collapsed"
+                        Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource Accent}" BorderThickness="1">
+                    <DockPanel>
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="UpdateNowButton" Content="Download &amp; update" Style="{StaticResource PrimaryButton}" Click="UpdateBanner_Update"
+                                    ToolTip="Downloads the new version from GitHub, replaces this app and restarts it. Settings and logs are kept." />
+                            <Button Content="What's new" Click="UpdateBanner_Notes"
+                                    ToolTip="Opens the release notes on GitHub in your browser" />
+                            <Button x:Name="UpdateLaterButton" Content="Not now" Click="UpdateBanner_Dismiss" Margin="0"
+                                    ToolTip="Hide this until an even newer version comes out. You can update anytime from Settings → App." />
+                        </StackPanel>
+                        <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" FontSize="18" Foreground="{DynamicResource AccentText}"
+                                   VerticalAlignment="Center" Margin="0,0,12,0" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock x:Name="UpdateTitle" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}" />
+                            <TextBlock x:Name="UpdateText" TextWrapping="Wrap" Foreground="{DynamicResource AccentText}" FontSize="12.5" />
                         </StackPanel>
                     </DockPanel>
                 </Border>

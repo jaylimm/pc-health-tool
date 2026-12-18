@@ -54,6 +54,8 @@ public partial class SettingsView : UserControl
         RebuildGallery();
 
         FontBox.ItemsSource = FontManager.Available;
+        ChineseFontBox.ItemsSource = FontManager.AvailableChinese;
+        ChineseFontRow.Visibility = L.IsChinese ? Visibility.Visible : Visibility.Collapsed;
         LanguageBox.ItemsSource = L.Choices.Select(c => c.Code == L.SystemLanguage
             ? c with { Name = L.F("Windows display language ({0})", L.Choices.First(x => x.Code == L.Resolve(L.SystemLanguage)).Name) }
             : c).ToList();
@@ -127,7 +129,12 @@ public partial class SettingsView : UserControl
         ScaleBox.SelectedIndex = i >= 0 ? i : -1;
         var font = FontManager.Resolve(s.FontFamily, FontManager.Available);
         FontBox.SelectedItem = FontManager.Available.First(f => f.Name == font);
-        PreviewInfo.Text = $"{current.DisplayName} · {font} · {s.TextScale:P0}";
+        var chineseFont = FontManager.ResolveChinese(s.ChineseFont, FontManager.AvailableChinese);
+        ChineseFontBox.SelectedItem = FontManager.AvailableChinese.First(f => f.Name == chineseFont);
+        CheckUpdatesBox.IsChecked = s.CheckForUpdates;
+        PreviewInfo.Text = L.IsChinese
+            ? $"{current.DisplayName} · {font} + {chineseFont} · {s.TextScale:P0}"
+            : $"{current.DisplayName} · {font} · {s.TextScale:P0}";
         SyncInstall();
         _syncing = was;
     }
@@ -367,6 +374,40 @@ public partial class SettingsView : UserControl
         s.Save();
         FontManager.Apply(font.Name, s.TextScale);
         SyncFromSettings();
+    }
+
+    private void ChineseFont_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_syncing || ChineseFontBox.SelectedItem is not FontManager.FontChoice font) return;
+        var s = AppSettings.Current;
+        s.ChineseFont = font.Name;
+        s.Save();
+        FontManager.Apply(s.FontFamily, s.TextScale);
+        SyncFromSettings();
+    }
+
+    private void CheckUpdates_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_syncing) return;
+        AppSettings.Current.CheckForUpdates = CheckUpdatesBox.IsChecked == true;
+        AppSettings.Current.Save();
+        if (AppSettings.Current.CheckForUpdates) CheckNow_Click(sender, e);
+        else UpdateStatus.Text = "";
+    }
+
+    private async void CheckNow_Click(object sender, RoutedEventArgs e)
+    {
+        if (Window.GetWindow(this) is not MainWindow main) return;
+        CheckNowButton.IsEnabled = false;
+        UpdateStatus.Text = L.T("Checking GitHub…");
+        try
+        {
+            UpdateStatus.Text = await main.CheckForUpdatesAsync(manual: true);
+        }
+        finally
+        {
+            CheckNowButton.IsEnabled = true;
+        }
     }
 
     private void Scale_Changed(object sender, SelectionChangedEventArgs e)

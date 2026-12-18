@@ -11,6 +11,8 @@ public partial class App : Application
 
     public static EthernetDropLogger DropLogger { get; } = new();
     internal static TrayIcon? Tray { get; private set; }
+    /// <summary>Started by the updater right after replacing the exe.</summary>
+    public static bool JustUpdated { get; private set; }
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -22,8 +24,20 @@ public partial class App : Application
             return;
         }
 
+        // Started from the downloaded update: replace the old exe once it has closed, then start it.
+        var apply = Array.IndexOf(e.Args, "--apply-update");
+        if (apply >= 0 && e.Args.Length > apply + 3 && int.TryParse(e.Args[apply + 1], out var oldPid))
+        {
+            if (UpdateChecker.ApplyUpdate(oldPid, e.Args[apply + 2], e.Args[apply + 3]) is { } error)
+                MessageBox.Show(L.F("The update couldn't be installed: {0}\n\nThe previous version is unchanged. You can download the update from {1}.", error, UpdateChecker.ReleasesPage),
+                    L.T("Update failed"), MessageBoxButton.OK, MessageBoxImage.Warning);
+            Shutdown();
+            return;
+        }
+
         _singleInstance = new Mutex(true, @"Local\PcHealthTool.SingleInstance", out _ownsMutex);
-        if (!_ownsMutex && e.Args.Contains("--restarted"))
+        JustUpdated = e.Args.Contains("--updated");
+        if (!_ownsMutex && (e.Args.Contains("--restarted") || JustUpdated))
         {
             // The previous (non-admin) instance is closing; wait for it to let go.
             try { _ownsMutex = _singleInstance.WaitOne(TimeSpan.FromSeconds(10)); }

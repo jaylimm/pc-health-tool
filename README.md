@@ -4,7 +4,7 @@
 
 A Windows 10/11 desktop app (C# / WPF, .NET 10) for diagnosing common PC problems and fixing them safely.
 
-**Report-first, no AI, no telemetry.** Scans are read-only. Nothing changes until you click a fix and confirm it, every change is logged, and most can be undone. The only network traffic is the pings and connectivity checks you run.
+**Report-first, no AI, no telemetry.** Scans are read-only. Nothing changes until you click a fix and confirm it, every change is logged, and most can be undone. The only network traffic is the pings and connectivity checks you run, plus the update check if you turn it on.
 
 ## Features
 
@@ -19,7 +19,7 @@ A Windows 10/11 desktop app (C# / WPF, .NET 10) for diagnosing common PC problem
 
 Every process and startup item has a safety label (**Safe**, **Caution**, **Avoid**, **Locked**). Hover over a label to see the reason. Labels come from keyword rules in [SafetyAdvisor.cs](src/PcHealthTool/Services/SafetyAdvisor.cs), so treat them as guidance. Critical Windows processes, security software and Microsoft services are always protected.
 
-Themes, fonts, text size and language (English or Simplified Chinese) can be changed in **Settings**.
+Themes, fonts, text size and language (English or Simplified Chinese, with a choice of Chinese fonts) can be changed in **Settings**.
 
 ## Getting started
 
@@ -31,7 +31,7 @@ Themes, fonts, text size and language (English or Simplified Chinese) can be cha
 
 > The exe isn't code-signed, so SmartScreen may warn you. Click **More info → Run anyway**.
 
-To update, run a newer exe and click **Update installed app** in Settings.
+**Updates.** Turn on **Settings → App → Check for updates automatically** and the app asks GitHub once a day for the latest release (nothing about your PC is sent). When a newer version is out, a banner offers **Download & update**: the app downloads it, closes, replaces itself and reopens, keeping your settings and history. It's off by default; **Check now** checks once. You can also run a newer exe and click **Update installed app**.
 
 Command-line options: `--tray` starts the app hidden in the tray, and `--uninstall` removes it.
 

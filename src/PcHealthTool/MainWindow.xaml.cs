@@ -23,6 +23,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        VersionBadge.Text = $"v{UpdateChecker.CurrentVersion.Major}.{UpdateChecker.CurrentVersion.Minor}";
         RestoreWindowPlacement();
         if (AdminHelper.IsAdmin)
         {
@@ -42,6 +43,8 @@ public partial class MainWindow : Window
         FontManager.Changed += UpdateSidebarWidth;
         UpdateSidebarWidth();
         UpdateInstallBanner();
+        // Runs even when started hidden in the tray (Loaded only fires once the window is shown).
+        Dispatcher.BeginInvoke(StartUpdateChecks, DispatcherPriority.ApplicationIdle);
 
         // Keyboard shortcuts need focus inside the window; start on the sidebar.
         Loaded += (_, _) => (Nav.ItemContainerGenerator.ContainerFromIndex(Nav.SelectedIndex) as UIElement)?.Focus();
@@ -187,6 +190,108 @@ public partial class MainWindow : Window
         AppSettings.Current.Save();
         UpdateInstallBanner();
         ShowToast(L.T("You can install anytime from Settings → App"));
+    }
+
+    private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(1) };
+    private UpdateChecker.UpdateInfo? _update;
+    private bool _checkingUpdate;
+    private bool _updatesStarted;
+
+    private void StartUpdateChecks()
+    {
+        if (_updatesStarted) return;
+        _updatesStarted = true;
+        if (App.JustUpdated)
+        {
+            ShowToast(L.F("Updated to version {0}", UpdateChecker.CurrentVersion));
+            // The updater that started this copy may still be closing.
+            Task.Delay(TimeSpan.FromSeconds(5)).ContinueWith(_ => UpdateChecker.CleanUp());
+        }
+        else Task.Run(UpdateChecker.CleanUp);
+
+        // The app can stay in the tray for days, so check again whenever a day has passed.
+        _updateTimer.Tick += (_, _) => { if (UpdateChecker.CheckIsDue(AppSettings.Current, DateTime.Now)) _ = CheckForUpdatesAsync(manual: false); };
+        _updateTimer.Start();
+        if (UpdateChecker.CheckIsDue(AppSettings.Current, DateTime.Now))
+            Task.Delay(TimeSpan.FromSeconds(5)).ContinueWith(_ => Dispatcher.BeginInvoke(() => CheckForUpdatesAsync(manual: false)));
+    }
+
+    /// <summary>Asks GitHub for a newer release and shows the banner. Returns a short status for Settings.</summary>
+    public async Task<string> CheckForUpdatesAsync(bool manual)
+    {
+        if (_checkingUpdate) return L.T("Already checking…");
+        _checkingUpdate = true;
+        try
+        {
+            var info = await UpdateChecker.CheckAsync();
+            if (info is null) return L.T("No releases published yet.");
+            if (!UpdateChecker.IsNewer(info)) return L.F("You have the latest version ({0}).", UpdateChecker.CurrentVersion);
+            if (manual || AppSettings.Current.SkippedUpdateVersion != info.Version.ToString()) ShowUpdateBanner(info);
+            return L.F("Version {0} is available.", info.Version);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            return manual ? L.F("Couldn't reach GitHub: {0}", ex.Message) : "";
+        }
+        finally
+        {
+            _checkingUpdate = false;
+        }
+    }
+
+    private void ShowUpdateBanner(UpdateChecker.UpdateInfo info)
+    {
+        _update = info;
+        UpdateTitle.Text = L.F("PC Health Tool {0} is available", info.Version);
+        UpdateText.Text = L.F("You have version {0}. Updating keeps your settings, logs and change history.", UpdateChecker.CurrentVersion);
+        UpdateNowButton.Content = L.T("Download & update");
+        UpdateNowButton.IsEnabled = UpdateLaterButton.IsEnabled = true;
+        UpdateBanner.Visibility = Visibility.Visible;
+    }
+
+    private async void UpdateBanner_Update(object sender, RoutedEventArgs e)
+    {
+        if (_update is not { } info) return;
+        if (info.DownloadUrl is null || !AppInstaller.CanInstallFromHere)
+        {
+            // Developer builds can't replace themselves with a single exe; send them to the release page instead.
+            Views.Ui.Open(info.PageUrl);
+            return;
+        }
+        var size = info.Size > 0 ? $" ({info.Size / 1024d / 1024d:0} MB)" : "";
+        if (MessageBox.Show(L.F("Download PC Health Tool {0}{1} from GitHub and update now?\n\nThe app closes, updates itself and opens again. Your settings, logs and change history are kept.", info.Version, size),
+                L.T("Update PC Health Tool"), MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+
+        UpdateNowButton.IsEnabled = UpdateLaterButton.IsEnabled = false;
+        try
+        {
+            var progress = new Progress<double>(p => UpdateNowButton.Content = L.F("Downloading… {0:0}%", p * 100));
+            var exe = await UpdateChecker.DownloadAsync(info, progress);
+            UpdateNowButton.Content = L.T("Restarting…");
+            UpdateChecker.StartUpdate(exe);
+            Application.Current.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            Views.Ui.Error(L.F("The update couldn't be downloaded: {0}", ex.Message), L.T("Update failed"));
+            ShowUpdateBanner(info);
+        }
+    }
+
+    private void UpdateBanner_Notes(object sender, RoutedEventArgs e)
+    {
+        if (_update is { } info) Views.Ui.Open(info.PageUrl);
+    }
+
+    private void UpdateBanner_Dismiss(object sender, RoutedEventArgs e)
+    {
+        if (_update is { } info)
+        {
+            AppSettings.Current.SkippedUpdateVersion = info.Version.ToString();
+            AppSettings.Current.Save();
+        }
+        UpdateBanner.Visibility = Visibility.Collapsed;
+        ShowToast(L.T("You can update anytime from Settings → App"));
     }
 
     public void ShowToast(string message)

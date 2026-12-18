@@ -29,6 +29,12 @@ public sealed class AppSettings
     public bool ShowHoverHelp { get; set; } = true;
     /// <summary>"" follows the Windows display language; otherwise "en" or "zh-CN".</summary>
     public string Language { get; set; } = L.SystemLanguage;
+    /// <summary>Font for Chinese characters when the app is in Chinese (Latin text keeps <see cref="FontFamily"/>).</summary>
+    public string ChineseFont { get; set; } = FontManager.DefaultChineseFont;
+    public bool CheckForUpdates { get; set; }
+    public DateTime? LastUpdateCheck { get; set; }
+    /// <summary>Release the user chose "Not now" for; the banner stays hidden until a newer one appears.</summary>
+    public string? SkippedUpdateVersion { get; set; }
     public bool InstallPromptDismissed { get; set; }
     public double WindowWidth { get; set; }
     public double WindowHeight { get; set; }
