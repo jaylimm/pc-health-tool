@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 using PcHealthTool.Models;
 using PcHealthTool.Services;
 
@@ -181,6 +182,16 @@ public partial class HomeView : UserControl
         ResultsList.ItemsSource = ProblemSearch.Find(query).Select(p => new Result(p)).ToList();
         NoMatchTitle.Text = L.F("No match for \"{0}\"", query);
         ShowArea();
+        if (query.Length > 0) Dispatcher.BeginInvoke(MakeRoomForResults, DispatcherPriority.Loaded);
+    }
+
+    /// <summary>In a small window or with big text the results would start below the visible part of the page.</summary>
+    private void MakeRoomForResults()
+    {
+        const double roomForOneResult = 150;
+        double top = SearchBox.TranslatePoint(new Point(0, 0), (UIElement)Scroller.Content).Y;
+        double below = Scroller.VerticalOffset + Scroller.ViewportHeight - (top + SearchBox.ActualHeight);
+        if (below < roomForOneResult) Scroller.ScrollToVerticalOffset(top);
     }
 
     /// <summary>Below the search box: search results while there is text, else what the check found, else common problems.</summary>
