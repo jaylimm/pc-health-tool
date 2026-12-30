@@ -1,51 +1,107 @@
-# PC Health Tool
+<p align="center">
+  <img src="docs/assets/icon.png" width="112" height="112" alt="PC Health Tool icon">
+</p>
 
-**English** | [简体中文](README.zh-CN.md)
+<h1 align="center">PC Health Tool</h1>
 
-A Windows 10/11 desktop app (C# / WPF, .NET 10) for diagnosing common PC problems and fixing them safely.
+<p align="center"><b>Find out what's wrong with your Windows PC, then fix it safely.</b></p>
 
-**Report-first, no AI, no telemetry.** Scans are read-only. Nothing changes until you click a fix and confirm it, every change is logged, and most can be undone. The only network traffic is the pings and connectivity checks you run, plus the update check if you turn it on.
+<p align="center"><b>English</b> · <a href="README.zh-CN.md">简体中文</a></p>
+
+<p align="center">
+  <a href="https://github.com/jaylimm/pc-health-tool/releases/latest"><img src="https://img.shields.io/github/v/release/jaylimm/pc-health-tool?style=flat&label=release&color=2F6B4F" alt="Latest release"></a>
+  <a href="https://github.com/jaylimm/pc-health-tool/actions/workflows/release.yml"><img src="https://github.com/jaylimm/pc-health-tool/actions/workflows/release.yml/badge.svg?branch=main" alt="Build status"></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011%20x64-2F6B4F?style=flat" alt="Windows 10 and 11, x64">
+  <img src="https://img.shields.io/badge/.NET-10-2F6B4F?style=flat" alt=".NET 10">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2F6B4F?style=flat" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <a href="#install">Install</a> · <a href="#features">Features</a> · <a href="#safety-and-privacy">Safety and Privacy</a> · <a href="#guides">Guides</a> · <a href="#development">Development</a>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/network-dark.png">
+    <img src="docs/assets/network-light.png" width="860" alt="The Network page, with buttons to run a diagnosis and a connection quality test">
+  </picture>
+</p>
+
+PC Health Tool checks for slow startup, Ethernet drops, outdated drivers, low storage and other common problems. **Scans only read.** Nothing changes until you click a fix and confirm it. No AI, no account, no telemetry.
+
+## Install
+
+**[Download PcHealthTool.exe](https://github.com/jaylimm/pc-health-tool/releases/latest/download/PcHealthTool.exe)** · [All releases](https://github.com/jaylimm/pc-health-tool/releases)
+
+1. Run the exe. .NET is bundled, so there is nothing else to install.
+2. Optional: click **Install** in the banner to add the app to the Start menu and desktop. It installs for your account only and needs no admin rights. You can then delete the download.
+3. Open **Health Check** and click **Run health check**.
+
+> [!NOTE]
+> The exe isn't code-signed, so SmartScreen may warn you. Click **More info → Run anyway**.
+
+Some fixes need admin rights. Click **Restart as administrator** at the bottom of the sidebar when you need them.
 
 ## Features
 
 | Page | What it does |
 |---|---|
-| **Processes** | Live CPU and memory per app, with overall CPU, GPU and RAM use. End tasks one at a time, or several at once with **Quiet mode**. |
-| **Startup & background** | Lists startup apps, Startup-folder items, Store apps (e.g. Copilot), scheduled tasks and services, and lets you disable them. |
-| **Network** | Diagnoses Ethernet and Wi-Fi problems, including power-saving settings that cause random disconnects. Includes a connection quality test and a background Ethernet drop logger. |
-| **Drivers** | Flags problem devices and outdated drivers, and checks Windows Update for driver updates. |
-| **Health check** | Storage, disk health, junk file sizes, crashes, Windows Update, boot time and system file checks. Exports an HTML report. |
-| **Change history** | Every change the app has made, with undo. |
+| **Processes** | Shows live CPU and memory per app, plus total CPU, GPU and RAM. End one task, or several at once with **Quiet mode**. |
+| **Startup & Background** | Lists startup apps, Store apps, scheduled tasks and services, and lets you disable them. |
+| **Network** | Diagnoses Ethernet and Wi-Fi, tests connection quality and logs Ethernet drops in the background. |
+| **Drivers** | Flags problem devices and old drivers, and asks Windows Update for newer ones. |
+| **Health Check** | Checks storage, disk health, junk files, crashes, Windows Update, boot time and system files. Exports an HTML report. |
+| **Change History** | Lists every change the app has made, with undo. |
+| **Settings** | Themes (or make your own), fonts, text size, and English or Simplified Chinese. |
 
-Every process and startup item has a safety label (**Safe**, **Caution**, **Avoid**, **Locked**). Hover over a label to see the reason. Labels come from keyword rules in [SafetyAdvisor.cs](src/PcHealthTool/Services/SafetyAdvisor.cs), so treat them as guidance. Critical Windows processes, security software and Microsoft services are always protected.
+<details>
+<summary><b>More screenshots</b>: Drivers, Health Check, Change History, Settings</summary>
 
-Themes, fonts, text size and language (English or Simplified Chinese, with a choice of Chinese fonts) can be changed in **Settings**.
+<br>
 
-## Getting started
+**Drivers**
 
-**[Download PcHealthTool.exe](https://github.com/jaylimm/pc-health-tool/releases/latest/download/PcHealthTool.exe)** (Windows 10/11 x64), or see all [releases](https://github.com/jaylimm/pc-health-tool/releases).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/drivers-dark.png">
+  <img src="docs/assets/drivers-light.png" width="760" alt="The Drivers page before a scan">
+</picture>
 
-1. Run `PcHealthTool.exe`. .NET is bundled, so nothing else needs to be installed.
-2. Click **Install** in the banner. This adds the app to the Start menu, the desktop and **Settings → Apps** for your account only, and doesn't need admin rights. You can then delete the downloaded exe.
-3. For admin-only actions (services, adapter settings, `DISM`/`sfc`), click **Restart as administrator** at the bottom of the sidebar.
+**Health Check**
 
-> The exe isn't code-signed, so SmartScreen may warn you. Click **More info → Run anyway**.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/health-dark.png">
+  <img src="docs/assets/health-light.png" width="760" alt="The Health Check page before a scan">
+</picture>
 
-**Updates.** Turn on **Settings → App → Check for updates automatically** and the app asks GitHub once a day for the latest release (nothing about your PC is sent). When a newer version is out, a banner offers **Download & update**: the app downloads it, closes, replaces itself and reopens, keeping your settings and history. It's off by default; **Check now** checks once. You can also run a newer exe and click **Update installed app**.
+**Change History**
 
-Command-line options: `--tray` starts the app hidden in the tray, and `--uninstall` removes it.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/history-dark.png">
+  <img src="docs/assets/history-light.png" width="760" alt="The Change History page with no changes yet">
+</picture>
 
-### Keyboard shortcuts
+**Settings**
 
-| Shortcut | Action |
-|---|---|
-| `Ctrl+1` … `Ctrl+7` | Switch page |
-| `Ctrl+,` | Settings |
-| `Ctrl+F` | Search |
-| `F5` / `Ctrl+R` | Refresh or run the scan |
-| `Ctrl +` / `Ctrl −` / `Ctrl+0` | Text size |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/settings-dark.png">
+  <img src="docs/assets/settings-light.png" width="760" alt="The Settings page showing the theme gallery">
+</picture>
 
-## Actions and risk
+</details>
+
+## Safety and Privacy
+
+- **You decide.** Every fix shows its risk and asks first. Every change is logged, and most can be undone.
+- **Hands off your files and drivers.** The app never installs drivers or deletes your files. It points you to official driver sources and Windows Storage Sense.
+- **Safety labels.** Each process and startup item is marked **Safe**, **Caution**, **Avoid** or **Locked**. Hover over a label to see why. Critical Windows processes, security software and Microsoft services are always protected.
+- **Your data stays on your PC.** The app only goes online for the network checks you run, the Windows Update driver check you click, and update checks.
+
+Labels come from keyword rules in [SafetyAdvisor.cs](src/PcHealthTool/Services/SafetyAdvisor.cs), so treat them as guidance.
+
+<details>
+<summary><b>Risk, undo and admin rights for each action</b></summary>
+
+<br>
 
 | Action | Risk | Undo | Admin |
 |---|---|---|---|
@@ -57,18 +113,14 @@ Command-line options: `--tray` starts the app hidden in the tray, and `--uninsta
 | Disable adapter power saving / Energy Efficient Ethernet | Low: the network drops for about 5 s | Yes | Yes |
 | Re-enable adapter, renew IP, flush DNS | Low | — | Mostly |
 
-The app never installs drivers or deletes files. It points you to official driver sources and to Windows Storage Sense.
+</details>
 
-## Troubleshooting Ethernet drops
+<details>
+<summary><b>Where your data is stored</b></summary>
 
-1. **Network → Run network diagnosis**, then apply the power-saving fixes it finds.
-2. Update the Ethernet driver from your laptop maker or chip vendor (Realtek, Intel).
-3. Turn on **Log Ethernet drops in the background**. Each drop records the time, whether the PC had just woken from sleep, and whether it was on battery.
-4. Run the **Connection quality test** when a drop happens. Packet loss to the router means a local problem (cable, port, adapter or driver). Loss only to the internet points to the router, modem or your provider.
+<br>
 
-## Data
-
-All data is stored in `%LOCALAPPDATA%\PcHealthTool\`:
+Everything is in `%LOCALAPPDATA%\PcHealthTool\`. HTML reports go to your Documents folder.
 
 | File | Contents |
 |---|---|
@@ -77,20 +129,78 @@ All data is stored in `%LOCALAPPDATA%\PcHealthTool\`:
 | `ethernet-log.csv` | Logged Ethernet drops |
 | `error.log` | Unexpected errors |
 
-HTML reports are saved to your Documents folder.
+</details>
 
-## Build from source
+## Guides
 
-Requires the [.NET 10 SDK](https://dotnet.microsoft.com/download).
+<details>
+<summary><b>Fix Ethernet that keeps dropping</b></summary>
+
+<br>
+
+1. Open **Network**, click **Run network diagnosis**, then apply the power-saving fixes it finds.
+2. Update the Ethernet driver from your laptop maker or chip vendor (Realtek, Intel).
+3. Turn on **Log Ethernet drops in the background**. Each entry records the time, whether the PC had just woken from sleep, and whether it was on battery.
+4. When a drop happens, run the **Connection quality test**:
+
+| Packet loss | Where the problem is |
+|---|---|
+| To the router | Your side: cable, port, adapter or driver |
+| Only to the internet | Router, modem or internet provider |
+
+</details>
+
+<details>
+<summary><b>Update or uninstall the app</b></summary>
+
+<br>
+
+Automatic checks are off by default. Turn on **Settings → App → Check for updates automatically** to ask GitHub once a day for a new release, or click **Check now** to check once. Nothing about your PC is sent.
+
+When a new version is out, click **Download & update** in the banner. The app replaces itself and reopens, keeping your settings and history. You can also run a newer exe and click **Update installed app**.
+
+To uninstall, open Windows **Settings → Apps** and remove PC Health Tool.
+
+</details>
+
+<details>
+<summary><b>Keyboard shortcuts and command-line options</b></summary>
+
+<br>
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl+1` … `Ctrl+7` | Switch page |
+| `Ctrl+,` | Settings |
+| `Ctrl+F` | Search |
+| `F5` / `Ctrl+R` | Refresh or run the scan |
+| `Ctrl +` / `Ctrl −` / `Ctrl+0` | Text size |
+
+| Option | Effect |
+|---|---|
+| `--tray` | Start hidden in the system tray |
+| `--uninstall` | Remove the app |
+
+</details>
+
+## Development
+
+A C# / WPF app. You need Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 
 ```powershell
+git clone https://github.com/jaylimm/pc-health-tool.git
+cd pc-health-tool
 dotnet build
 dotnet test
-dotnet publish src\PcHealthTool\PcHealthTool.csproj -c Release -r win-x64 --self-contained true `
-  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
+dotnet run --project src\PcHealthTool
 ```
 
-```
+<details>
+<summary><b>Project layout</b></summary>
+
+<br>
+
+```text
 src/PcHealthTool/
   Localization/  UI translations (zh-CN.*.json, keyed by the English text)
   Services/      scanning, actions, settings, themes
@@ -99,8 +209,38 @@ src/PcHealthTool/
 tests/PcHealthTool.Tests/   unit tests
 ```
 
-To add or fix a translation, edit the matching `Localization\zh-CN.*.json` file. In code, wrap visible text in `L.T("…")`, or `L.F("… {0}", value)` when it includes values; text written in XAML is translated automatically. `dotnet test` fails if any visible text has no translation.
+</details>
 
-### Releasing
+<details>
+<summary><b>Build the single-file exe</b></summary>
 
-GitHub Actions ([release.yml](.github/workflows/release.yml)) builds and tests every push to `main`. To ship a new version, raise `<Version>` in [PcHealthTool.csproj](src/PcHealthTool/PcHealthTool.csproj) (for example `0.7.0` → `0.8.0`) and push. The workflow then publishes `PcHealthTool.exe` and creates the `v0.8.0` release with notes from the commits. Installed apps with update checks on offer it within a day. Pushes that don't change the version only build and test.
+<br>
+
+```powershell
+dotnet publish src\PcHealthTool\PcHealthTool.csproj -c Release -r win-x64 --self-contained true `
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
+```
+
+</details>
+
+<details>
+<summary><b>Add or fix a translation</b></summary>
+
+<br>
+
+Edit the matching `Localization\zh-CN.*.json` file. In code, wrap visible text in `L.T("…")`, or `L.F("… {0}", value)` when it includes values. Text written in XAML is translated automatically. `dotnet test` fails if any visible text has no translation.
+
+</details>
+
+<details>
+<summary><b>Release a new version</b></summary>
+
+<br>
+
+Raise `<Version>` in [PcHealthTool.csproj](src/PcHealthTool/PcHealthTool.csproj) (for example `0.7.0` → `0.8.0`) and push to `main`. GitHub Actions ([release.yml](.github/workflows/release.yml)) builds, tests, publishes `PcHealthTool.exe` and creates the `v0.8.0` release with notes from the commits. Pushes that don't change the version only build and test.
+
+</details>
+
+## License
+
+[MIT](LICENSE). You can use, change and share this app, as long as you keep the copyright notice. It comes with no warranty.
