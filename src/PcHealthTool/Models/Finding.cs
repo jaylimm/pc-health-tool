@@ -6,14 +6,33 @@ public enum Severity { Ok, Info, Warning, Critical }
 
 public enum RiskLevel { None, Low, Medium, High }
 
+public enum FixState { Ready, Running, Applied }
+
 /// <summary>An optional one-click fix attached to a finding. Always confirmed by the user first.</summary>
-public sealed class FindingAction
+public sealed class FindingAction : ObservableObject
 {
+    private FixState _state;
+
     public required string Label { get; init; }
     public required Func<Task<string>> Execute { get; init; }
     public RiskLevel Risk { get; init; } = RiskLevel.Low;
     public bool NeedsAdmin { get; init; }
     public string ConfirmText { get; init; } = "";
+
+    /// <summary>Kept here, not on a button, because Home and the finding's own page show the same fix.</summary>
+    public FixState State
+    {
+        get => _state;
+        set
+        {
+            if (!Set(ref _state, value)) return;
+            OnPropertyChanged(nameof(ButtonText));
+            OnPropertyChanged(nameof(CanRun));
+        }
+    }
+
+    public string ButtonText => State == FixState.Applied ? L.T("✓ Done") : Label;
+    public bool CanRun => State == FixState.Ready;
 }
 
 public sealed class Finding

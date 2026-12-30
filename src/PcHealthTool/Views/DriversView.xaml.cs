@@ -1,5 +1,6 @@
 ﻿using System.Windows;
 using System.Windows.Controls;
+using PcHealthTool.Models;
 using PcHealthTool.Services;
 
 namespace PcHealthTool.Views;
@@ -10,7 +11,14 @@ public partial class DriversView : UserControl
 
     public DriversView() => InitializeComponent();
 
-    private async void Scan_Click(object sender, RoutedEventArgs e)
+    private async void Scan_Click(object sender, RoutedEventArgs e) => await ScanAsync();
+
+    private Task<IReadOnlyList<Finding>?>? _scan;
+
+    /// <summary>Scans and shows the results here. Null when the scan failed (this page says why). A scan that is already running is shared.</summary>
+    public Task<IReadOnlyList<Finding>?> ScanAsync() => _scan is { IsCompleted: false } ? _scan : _scan = RunScanAsync();
+
+    private async Task<IReadOnlyList<Finding>?> RunScanAsync()
     {
         ScanButton.IsEnabled = false;
         StatusText.Text = L.T("Scanning drivers… (10–30 seconds)");
@@ -20,14 +28,16 @@ public partial class DriversView : UserControl
             _drivers = drivers;
             var findings = DriverScanner.ToFindings(drivers, problems);
             Findings.Findings = findings;
-            FindingsStore.Set("Drivers", findings);
+            FindingsStore.Set(AppPage.Drivers, findings);
             UpdateCategoryList();
             ApplyFilter();
             StatusText.Text = L.F("{0} drivers · {1} device problem(s) · {2} flagged as old", drivers.Count, problems.Count, drivers.Count(d => d.Flag.Length > 0));
+            return findings;
         }
         catch (Exception ex)
         {
             StatusText.Text = L.F("Scan failed: {0}", ex.Message);
+            return null;
         }
         finally
         {
@@ -35,7 +45,7 @@ public partial class DriversView : UserControl
         }
     }
 
-    public sealed class CategoryChip(string? category, string hint) : Models.ObservableObject
+    public sealed class CategoryChip(string? category, string hint) : ObservableObject
     {
         private string _label = "";
         public string? Category { get; } = category;

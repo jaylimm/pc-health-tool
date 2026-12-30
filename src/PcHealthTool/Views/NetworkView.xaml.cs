@@ -37,7 +37,14 @@ public partial class NetworkView : UserControl
         _syncing = false;
     }
 
-    private async void Diagnose_Click(object sender, RoutedEventArgs e)
+    private async void Diagnose_Click(object sender, RoutedEventArgs e) => await ScanAsync();
+
+    private Task<IReadOnlyList<Finding>?>? _scan;
+
+    /// <summary>Scans and shows the results here. Null when the scan failed (this page says why). A scan that is already running is shared.</summary>
+    public Task<IReadOnlyList<Finding>?> ScanAsync() => _scan is { IsCompleted: false } ? _scan : _scan = RunScanAsync();
+
+    private async Task<IReadOnlyList<Finding>?> RunScanAsync()
     {
         DiagnoseButton.IsEnabled = false;
         DiagStatus.Text = L.T("Diagnosing… (about 10–20 seconds)");
@@ -47,15 +54,17 @@ public partial class NetworkView : UserControl
             AdaptersGrid.ItemsSource = adapters;
             var ordered = findings.OrderByDescending(f => f.Severity).ToList();
             Findings.Findings = ordered;
-            FindingsStore.Set("Network", ordered);
+            FindingsStore.Set(AppPage.Network, ordered);
             EventsGrid.ItemsSource = events;
             ApplyEventFilter();
             NoFindingsText.Visibility = Visibility.Collapsed;
             DiagStatus.Text = L.F("Finished at {0:HH:mm:ss}", DateTime.Now) + (AdminHelper.IsAdmin ? "" : L.T(" · some settings can only be read/changed as administrator"));
+            return ordered;
         }
         catch (Exception ex)
         {
             DiagStatus.Text = L.F("Diagnosis failed: {0}", ex.Message);
+            return null;
         }
         finally
         {

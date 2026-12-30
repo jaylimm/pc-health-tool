@@ -49,12 +49,12 @@ internal static class Ui
     }
 }
 
-/// <summary>Latest findings from each tab, used by the HTML report export.</summary>
+/// <summary>Latest findings from each page that scans, used by Home and the HTML report export.</summary>
 internal static class FindingsStore
 {
-    private static readonly Dictionary<string, List<Finding>> Latest = [];
+    private static readonly SortedDictionary<AppPage, IReadOnlyList<Finding>> Latest = [];
 
-    public static void Set(string source, IEnumerable<Finding> findings) => Latest[source] = findings.ToList();
+    public static void Set(AppPage page, IReadOnlyList<Finding> findings) => Latest[page] = findings;
 
     public static List<Finding> All() => Latest.Values.SelectMany(f => f).ToList();
 }

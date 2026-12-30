@@ -169,7 +169,7 @@ public static partial class NetworkDiagnostics
                 {
                     Category = cat, Severity = Severity.Critical, Title = L.F("\"{0}\" adapter is disabled", eth.Name),
                     Detail = L.F("{0} is turned off in Windows. This matches the symptom \"Ethernet keeps disabling\".", eth.Description),
-                    FixSteps = [L.T("Click the button below to turn it back on, or: Settings → Network & internet → Advanced network settings → Enable."), L.T("Then check the power-saving findings below — they are the usual reason it switches off.")],
+                    FixSteps = [L.T("Click the button below to turn it back on, or: Settings → Network & internet → Advanced network settings → Enable."), L.T("Then check the power-saving results on the Network page. They are the usual reason it switches off.")],
                     FixRisk = RiskLevel.Low, FixNeedsAdmin = true,
                     Action = new FindingAction { Label = L.T("Re-enable adapter"), NeedsAdmin = true, Execute = () => Task.Run(() => EnableAdapter(eth.Id, eth.Name)) },
                 });
@@ -190,7 +190,7 @@ public static partial class NetworkDiagnostics
                 {
                     Category = cat, Severity = Severity.Warning, Title = L.F("\"{0}\" linked at only {1}", eth.Name, eth.SpeedText),
                     Detail = L.T("Most laptops and routers support 1 Gbps. A lower link speed often means a damaged/old cable (Cat5) or a power-saving mode — both are linked to random disconnects."),
-                    FixSteps = [L.T("Try a Cat5e or Cat6 cable."), L.T("Disable Green Ethernet / Energy Efficient Ethernet (see below)."), L.T("Ignore this if your router/switch only supports 100 Mbps.")],
+                    FixSteps = [L.T("Try a Cat5e or Cat6 cable."), L.T("Disable Green Ethernet / Energy Efficient Ethernet (see the Network page)."), L.T("Ignore this if your router/switch only supports 100 Mbps.")],
                     FixRisk = RiskLevel.None,
                 });
             }
@@ -215,7 +215,7 @@ public static partial class NetworkDiagnostics
             {
                 Category = cat, Severity = Severity.Critical, Title = L.F("\"{0}\" has no valid IP address (169.254.x.x)", apipa.Name),
                 Detail = L.T("The adapter could not get an address from your router (DHCP failed)."),
-                FixSteps = [L.T("Click \"Renew IP address\" below."), L.T("Restart the router."), L.T("Check the cable/port.")],
+                FixSteps = [L.T("On the Network page, click \"Renew IP address\"."), L.T("Restart the router."), L.T("Check the cable/port.")],
                 FixRisk = RiskLevel.Low, FixNeedsAdmin = true,
                 Action = new FindingAction { Label = L.T("Renew IP address"), NeedsAdmin = true, ConfirmText = L.T("Your connection drops for a few seconds."), Execute = RenewIpAsync },
             });
@@ -242,8 +242,8 @@ public static partial class NetworkDiagnostics
             findings.Add(new Finding
             {
                 Category = cat, Severity = Severity.Warning, Title = L.F("{0} Ethernet disconnect/reset events in the last 14 days", drops),
-                Detail = L.T("See the event history below for exact times. If they happen while you're actively using the PC (not after sleep), the cause is usually power saving (EEE/Green Ethernet), the driver, or the cable."),
-                FixSteps = [L.T("Apply the power-saving fixes above."), L.T("Update the Ethernet driver."), L.T("Turn on the Ethernet drop logger to capture future drops with more detail."), L.T("If drops continue with power saving off and a new driver, swap the cable and router port.")],
+                Detail = L.T("See the event history on the Network page for exact times. If they happen while you're actively using the PC (not after sleep), the cause is usually power saving (EEE/Green Ethernet), the driver, or the cable."),
+                FixSteps = [L.T("Apply the power-saving fixes on the Network page."), L.T("Update the Ethernet driver."), L.T("Turn on the Ethernet drop logger to capture future drops with more detail."), L.T("If drops continue with power saving off and a new driver, swap the cable and router port.")],
                 FixRisk = RiskLevel.Low,
             });
         }
@@ -285,7 +285,7 @@ public static partial class NetworkDiagnostics
             {
                 Category = cat, Severity = Severity.Critical, Title = L.T("Website names can't be resolved (DNS failure)"),
                 Detail = L.F("DNS servers in use: {0}.", active.Dns),
-                FixSteps = [L.T("Click \"Flush DNS cache\" below."), L.T("Restart the router."), L.T("Optionally set DNS to 1.1.1.1 / 8.8.8.8: Settings → Network & internet → your adapter → DNS server assignment → Edit.")],
+                FixSteps = [L.T("On the Network page, click \"Flush DNS cache\"."), L.T("Restart the router."), L.T("Optionally set DNS to 1.1.1.1 / 8.8.8.8: Settings → Network & internet → your adapter → DNS server assignment → Edit.")],
                 FixRisk = RiskLevel.Low,
                 Action = new FindingAction { Label = L.T("Flush DNS cache"), Execute = FlushDnsAsync },
             });

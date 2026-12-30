@@ -58,7 +58,7 @@ public partial class FindingsList : UserControl
 
     private async void Action_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { DataContext: Finding { Action: { } action } finding } button) return;
+        if (sender is not Button { DataContext: Finding { Action: { } action } finding }) return;
         if (action.NeedsAdmin && !Ui.EnsureAdmin($"\"{action.Label}\"")) return;
 
         var message = $"{action.Label}{Environment.NewLine}{Environment.NewLine}{finding.Title}";
@@ -66,8 +66,7 @@ public partial class FindingsList : UserControl
         message += Environment.NewLine + L.T("You can undo it from the Change history tab where possible.");
         if (!Ui.Confirm(action.Label, message, action.Risk)) return;
 
-        button.IsEnabled = false;
-        if (await Ui.RunAsync(action.Execute)) button.Content = L.T("✓ Done");
-        else button.IsEnabled = true;
+        action.State = FixState.Running;
+        action.State = await Ui.RunAsync(action.Execute) ? FixState.Applied : FixState.Ready;
     }
 }

@@ -229,7 +229,7 @@ public static class HealthScanner
             findings.Add(new Finding
             {
                 Category = cat, Severity = Severity.Critical, Title = L.F("{0} blue screen crash(es) in the last {1} days", bsod, days),
-                FixSteps = [L.T("Open Reliability Monitor (Start → \"View reliability history\") to see the dates and the faulting driver."), L.T("Update chipset, graphics, network and storage drivers (Drivers tab)."), L.T("Run the system file check below."), L.T("If crashes continue, test memory with Windows Memory Diagnostic (mdsched).")],
+                FixSteps = [L.T("Open Reliability Monitor (Start → \"View reliability history\") to see the dates and the faulting driver."), L.T("Update chipset, graphics, network and storage drivers (Drivers tab)."), L.T("Run the system file check on the Health check page."), L.T("If crashes continue, test memory with Windows Memory Diagnostic (mdsched).")],
                 FixRisk = RiskLevel.Medium, FixNeedsAdmin = true,
             });
         }
@@ -248,7 +248,7 @@ public static class HealthScanner
             {
                 Category = cat, Severity = Severity.Critical, Title = L.F("{0} disk/storage error(s) in the last {1} days", diskErrors, days),
                 Detail = L.T("Bad block, I/O or controller reset errors can mean a failing drive or loose connection."),
-                FixSteps = [L.T("Back up important files now."), L.T("Check the Disk health finding above."), L.T("Run: chkdsk C: /scan (read-only scan, admin).")],
+                FixSteps = [L.T("Back up important files now."), L.T("See the Disk health result on the Health check page."), L.T("Run: chkdsk C: /scan (read-only scan, admin).")],
                 FixRisk = RiskLevel.Low, FixNeedsAdmin = true,
             });
         }
@@ -259,7 +259,7 @@ public static class HealthScanner
                 Category = cat, Severity = appCrashes.Sum(a => a.count) > 10 ? Severity.Warning : Severity.Info,
                 Title = L.F("{0} app crash(es) in the last {1} days", appCrashes.Sum(a => a.count), days),
                 Detail = string.Join(Environment.NewLine, appCrashes.Take(8).Select(a => $"• {a.app}: {a.count}×")),
-                FixSteps = [L.T("Update or reinstall the apps that crash most."), L.T("If many different apps crash, run the system file check below and test memory (mdsched).")],
+                FixSteps = [L.T("Update or reinstall the apps that crash most."), L.T("If many different apps crash, run the system file check on the Health check page and test memory (mdsched).")],
                 FixRisk = RiskLevel.Low,
             });
         }
@@ -340,7 +340,7 @@ public static class HealthScanner
 
         if (lastUpdate is { } lu && lu < DateTime.Now.AddDays(-60))
         {
-            findings.Add(new Finding { Category = cat, Severity = Severity.Warning, Title = L.F("Last Windows update installed {0:yyyy-MM-dd}", lu), Detail = L.T("Windows hasn't installed an update in over 60 days. You may be missing security and driver fixes."), FixSteps = [L.T("Settings → Windows Update → Check for updates."), L.T("If updates fail repeatedly, run the system file check below.")], FixRisk = RiskLevel.Low });
+            findings.Add(new Finding { Category = cat, Severity = Severity.Warning, Title = L.F("Last Windows update installed {0:yyyy-MM-dd}", lu), Detail = L.T("Windows hasn't installed an update in over 60 days. You may be missing security and driver fixes."), FixSteps = [L.T("Settings → Windows Update → Check for updates."), L.T("If updates fail repeatedly, run the system file check on the Health check page.")], FixRisk = RiskLevel.Low });
         }
         else if (lastUpdate is { } ok)
         {

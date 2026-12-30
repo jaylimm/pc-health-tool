@@ -146,7 +146,7 @@ public static class DriverScanner
                 Detail = L.F("Class: {0}. Device Manager error code {1}.", p.DeviceClass, p.ErrorCode),
                 FixSteps = p.ErrorCode == 22
                     ? [L.T("If you didn't disable it on purpose: Device Manager → right-click the device → Enable device.")]
-                    : [L.T("Click \"Check Windows Update for drivers\" in this tab."), L.T("Or download the driver from your laptop maker's support page."), L.T("Device Manager → right-click the device → Uninstall device → restart (Windows reinstalls it).")],
+                    : [L.T("On the Drivers page, click \"Check Windows Update for drivers\"."), L.T("Or download the driver from your laptop maker's support page."), L.T("Device Manager → right-click the device → Uninstall device → restart (Windows reinstalls it).")],
                 FixRisk = RiskLevel.Medium, FixNeedsAdmin = true,
             });
         }

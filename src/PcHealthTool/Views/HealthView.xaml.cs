@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using PcHealthTool.Models;
 using PcHealthTool.Services;
 
 namespace PcHealthTool.Views;
@@ -8,7 +9,14 @@ public partial class HealthView : UserControl
 {
     public HealthView() => InitializeComponent();
 
-    private async void Scan_Click(object sender, RoutedEventArgs e)
+    private async void Scan_Click(object sender, RoutedEventArgs e) => await ScanAsync();
+
+    private Task<IReadOnlyList<Finding>?>? _scan;
+
+    /// <summary>Scans and shows the results here. Null when the scan failed (this page says why). A scan that is already running is shared.</summary>
+    public Task<IReadOnlyList<Finding>?> ScanAsync() => _scan is { IsCompleted: false } ? _scan : _scan = RunScanAsync();
+
+    private async Task<IReadOnlyList<Finding>?> RunScanAsync()
     {
         ScanButton.IsEnabled = false;
         try
@@ -16,7 +24,7 @@ public partial class HealthView : UserControl
             var findings = await HealthScanner.ScanAsync(new Progress<string>(s => StatusText.Text = s));
             var ordered = findings.OrderByDescending(f => f.Severity).ToList();
             Findings.Findings = ordered;
-            FindingsStore.Set("Health", ordered);
+            FindingsStore.Set(AppPage.Health, ordered);
 
             var (boots, slow, error) = await Task.Run(() => HealthScanner.ReadBootReport());
             BootGrid.ItemsSource = boots;
@@ -25,10 +33,12 @@ public partial class HealthView : UserControl
                 ? L.T("Windows hasn't recorded boot timings yet.")
                 : L.F("Latest boot took {0:0} s. Under ~30 s is good on an SSD. \"After desktop\" is time spent loading startup apps — reduce it in the Startup & background tab.", boots[0].TotalSec));
             StatusText.Text = L.F("Finished at {0:HH:mm:ss}", DateTime.Now);
+            return ordered;
         }
         catch (Exception ex)
         {
             StatusText.Text = L.F("Health check failed: {0}", ex.Message);
+            return null;
         }
         finally
         {

@@ -47,7 +47,7 @@
                                         </StackPanel>
                                     </Border>
                                 </Expander>
-                                <Button Content="{Binding Action.Label}" Click="Action_Click" ToolTip="Applies this fix after you confirm. Most fixes can be undone in Change history." HorizontalAlignment="Left" Margin="0,10,0,0"
+                                <Button Content="{Binding Action.ButtonText}" IsEnabled="{Binding Action.CanRun}" Click="Action_Click" ToolTip="Applies this fix after you confirm. Most fixes can be undone in Change history." HorizontalAlignment="Left" Margin="0,10,0,0"
                                         Style="{StaticResource PrimaryButton}"
                                         Visibility="{Binding HasAction, Converter={StaticResource BoolToVis}}" />
                             </StackPanel>
