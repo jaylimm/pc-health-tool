@@ -52,5 +52,13 @@ public class ProblemSearchTests
     }
 
     [Fact]
+    public void EveryProblem_IsUnderExactlyOneTile_AndNoTileIsEmpty()
+    {
+        var perTile = ProblemCatalog.Topics.Select(t => ProblemCatalog.In(t.Topic)).ToList();
+        Assert.All(perTile, Assert.NotEmpty);
+        Assert.Equal(ProblemCatalog.All.Select(p => p.Id).Order(), perTile.SelectMany(p => p).Select(p => p.Id).Order());
+    }
+
+    [Fact]
     public void ProblemIds_AreUnique() => Assert.Distinct(ProblemCatalog.All.Select(p => p.Id));
 }

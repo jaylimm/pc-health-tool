@@ -46,7 +46,7 @@ Some fixes need admin rights. Click **Restart as administrator** at the bottom o
 
 | Page | What it does |
 |---|---|
-| **Home** | Checks the whole PC with one button. Or type a problem in your own words, in English or Chinese, and go to the right page in the app or in Windows. |
+| **Home** | Checks the whole PC with one button. Or type a problem in your own words, in English or Chinese, and go to the right page in the app or in Windows. Not sure what to type? Browse by topic. |
 | **Processes** | Shows live CPU and memory per app, plus total CPU, GPU and RAM. End one task, or several at once with **Quiet mode**. |
 | **Startup & Background** | Lists startup apps, Store apps, scheduled tasks and services, and lets you disable them. |
 | **Network** | Diagnoses Ethernet and Wi-Fi, tests connection quality and logs Ethernet drops in the background. |

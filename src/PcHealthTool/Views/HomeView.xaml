@@ -48,7 +48,10 @@
             </Grid>
 
             <StackPanel x:Name="ResultsPanel" Visibility="Collapsed">
-                <TextBlock Text="Best matches" Style="{StaticResource SectionHeader}" Margin="0,0,0,10" />
+                <DockPanel Margin="0,0,0,10">
+                    <Button x:Name="BackButton" DockPanel.Dock="Right" Content="All topics" Click="Back_Click" Margin="12,0,0,0" ToolTip="Go back to the list of topics" />
+                    <TextBlock x:Name="ResultsTitle" Style="{StaticResource SectionHeader}" Margin="0" VerticalAlignment="Center" TextWrapping="Wrap" />
+                </DockPanel>
                 <ItemsControl x:Name="ResultsList">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -108,16 +111,28 @@
                 <views:FindingsList x:Name="Findings" ShowPageButton="True" />
             </StackPanel>
 
-            <StackPanel x:Name="CommonPanel">
-                <TextBlock Text="Common problems" Style="{StaticResource SectionHeader}" Margin="0,0,0,10" />
-                <WrapPanel>
-                    <Button Content="No sound" Click="Common_Click" Style="{StaticResource ChipButton}" />
-                    <Button Content="Slow wifi" Click="Common_Click" Style="{StaticResource ChipButton}" />
-                    <Button Content="PC is slow" Click="Common_Click" Style="{StaticResource ChipButton}" />
-                    <Button Content="Storage full" Click="Common_Click" Style="{StaticResource ChipButton}" />
-                    <Button Content="Printer" Click="Common_Click" Style="{StaticResource ChipButton}" />
-                    <Button Content="Uninstall an app" Click="Common_Click" Style="{StaticResource ChipButton}" />
-                </WrapPanel>
+            <StackPanel x:Name="TopicsPanel">
+                <TextBlock Text="Browse by topic" Style="{StaticResource SectionHeader}" Margin="0,0,0,10" />
+                <ItemsControl x:Name="TopicsList" Margin="0,0,-12,0">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="4" SizeChanged="TopicsGrid_SizeChanged" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Click="Topic_Click" Style="{StaticResource TileButton}" Margin="0,0,12,12"
+                                    AutomationProperties.Name="{Binding Title}" AutomationProperties.HelpText="{Binding Detail}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding Info.Icon}" FontFamily="{StaticResource IconFont}" FontSize="20" Foreground="{DynamicResource Accent}"
+                                               HorizontalAlignment="Left" Margin="0,0,0,8" />
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource TextMuted}" FontSize="12.5" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

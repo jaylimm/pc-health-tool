@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
 using PcHealthTool.Models;
@@ -73,6 +74,16 @@ public partial class HomeView : UserControl
         public string ButtonHelp => Problem.Target is ProblemTarget.Windows w ? L.F("Opens {0} in Windows", L.T(w.Name)) : ButtonText;
     }
 
+    /// <summary>A topic tile.</summary>
+    public sealed record TopicTile(TopicInfo Info)
+    {
+        public string Title => L.T(Info.Title);
+        public string Detail => L.T(Info.Detail);
+    }
+
+    /// <summary>The topic being browsed. Searching or checking the PC leaves it.</summary>
+    private TopicTile? _topic;
+    private Button? _openedTile;
     private CheckState _check = CheckState.Idle;
     private IReadOnlyList<CheckPart> _parts = [];
     private DateTime _checkedAt;
@@ -82,6 +93,7 @@ public partial class HomeView : UserControl
         InitializeComponent();
         AutomationProperties.SetName(SearchBox, L.T("Describe your problem"));
         AutomationProperties.SetName(ClearButton, L.T("Clear search"));
+        TopicsList.ItemsSource = ProblemCatalog.Topics.Select(t => new TopicTile(t)).ToList();
         FindingsStore.Changed += Findings_Changed;
     }
 
@@ -92,7 +104,7 @@ public partial class HomeView : UserControl
 
     private async void Scan_Click(object sender, RoutedEventArgs e)
     {
-        SearchBox.Clear();
+        ShowTopic(null);
         Scroller.ScrollToTop();
         if (_check == CheckState.Running) return;
 
@@ -174,15 +186,23 @@ public partial class HomeView : UserControl
         ScanButton.Margin = narrow ? new Thickness(0, 16, 0, 0) : new Thickness(20, 0, 0, 0);
     }
 
-    // ---------- Search ----------
+    // ---------- Search and topics ----------
+
+    private bool IsSearching => !string.IsNullOrWhiteSpace(SearchBox.Text);
 
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        var query = SearchBox.Text.Trim();
-        ResultsList.ItemsSource = ProblemSearch.Find(query).Select(p => new Result(p)).ToList();
-        NoMatchTitle.Text = L.F("No match for \"{0}\"", query);
+        if (IsSearching) _topic = null;
         ShowArea();
-        if (query.Length > 0) Dispatcher.BeginInvoke(MakeRoomForResults, DispatcherPriority.Loaded);
+        if (IsSearching) Dispatcher.BeginInvoke(MakeRoomForResults, DispatcherPriority.Loaded);
+    }
+
+    /// <summary>Clears the search and lists one topic, or all topics when null.</summary>
+    private void ShowTopic(TopicTile? topic)
+    {
+        SearchBox.Clear();
+        _topic = topic;
+        ShowArea();
     }
 
     /// <summary>In a small window or with big text the results would start below the visible part of the page.</summary>
@@ -194,24 +214,30 @@ public partial class HomeView : UserControl
         if (below < roomForOneResult) Scroller.ScrollToVerticalOffset(top);
     }
 
-    /// <summary>Below the search box: search results while there is text, else what the check found, else common problems.</summary>
+    /// <summary>Below the search box: search results while there is text, else the open topic, else what the check found and all topics.</summary>
     private void ShowArea()
     {
-        bool searching = !string.IsNullOrWhiteSpace(SearchBox.Text);
-        bool found = Findings.Findings is List<Finding> { Count: > 0 };
+        var query = SearchBox.Text.Trim();
+        IReadOnlyList<Problem> problems = IsSearching ? ProblemSearch.Find(query) : _topic is { } topic ? ProblemCatalog.In(topic.Info.Topic) : [];
+        bool browsing = !IsSearching && _topic is null;
+
+        ResultsList.ItemsSource = problems.Select(p => new Result(p)).ToList();
+        ResultsTitle.Text = _topic?.Title ?? L.T("Best matches");
+        NoMatchTitle.Text = L.F("No match for \"{0}\"", query);
         ClearButton.Visibility = VisibleIf(SearchBox.Text.Length > 0);
-        ResultsPanel.Visibility = VisibleIf(searching && ResultsList.HasItems);
-        NoMatchPanel.Visibility = VisibleIf(searching && !ResultsList.HasItems);
-        FoundPanel.Visibility = VisibleIf(!searching && found);
-        CommonPanel.Visibility = VisibleIf(!searching && !found);
+        BackButton.Visibility = VisibleIf(_topic is not null);
+        ResultsPanel.Visibility = VisibleIf(problems.Count > 0);
+        NoMatchPanel.Visibility = VisibleIf(IsSearching && problems.Count == 0);
+        FoundPanel.Visibility = VisibleIf(browsing && Findings.Findings is List<Finding> { Count: > 0 });
+        TopicsPanel.Visibility = VisibleIf(browsing);
     }
 
     private static Visibility VisibleIf(bool visible) => visible ? Visibility.Visible : Visibility.Collapsed;
 
     private void SearchBox_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape) SearchBox.Clear();
-        else if (e.Key == Key.Enter && ResultsList.Items.OfType<Result>().FirstOrDefault() is { } best) Open(best);
+        if (e.Key == Key.Escape) ShowTopic(null);
+        else if (e.Key == Key.Enter && IsSearching && ResultsList.Items.OfType<Result>().FirstOrDefault() is { } best) Open(best);
         else return;
         e.Handled = true;
     }
@@ -222,12 +248,22 @@ public partial class HomeView : UserControl
         SearchBox.Focus();
     }
 
-    private void Common_Click(object sender, RoutedEventArgs e)
+    private void Topic_Click(object sender, RoutedEventArgs e)
     {
-        SearchBox.Text = (string)((Button)sender).Content;
-        SearchBox.Focus();
-        SearchBox.CaretIndex = SearchBox.Text.Length;
+        _openedTile = (Button)sender;
+        ShowTopic((TopicTile)_openedTile.DataContext);
+        Dispatcher.BeginInvoke(() => { MakeRoomForResults(); BackButton.Focus(); }, DispatcherPriority.Loaded);
     }
+
+    private void Back_Click(object sender, RoutedEventArgs e)
+    {
+        ShowTopic(null);
+        Dispatcher.BeginInvoke(() => _openedTile?.Focus(), DispatcherPriority.Loaded);
+    }
+
+    /// <summary>As many tiles per row as fit, at least two.</summary>
+    private void TopicsGrid_SizeChanged(object sender, SizeChangedEventArgs e) =>
+        ((UniformGrid)sender).Columns = Math.Max(2, (int)(e.NewSize.Width / 215));
 
     private void Result_Click(object sender, RoutedEventArgs e) => Open((Result)((Button)sender).DataContext);
 
