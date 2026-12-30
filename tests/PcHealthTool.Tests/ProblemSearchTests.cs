@@ -31,6 +31,13 @@ public class ProblemSearchTests
     [InlineData("注册表", "registry-editor")]
     [InlineData("声", "no-sound")]
     [InlineData("桌面壁纸", "wallpaper")]
+    [InlineData("clear cache", "browser-cache")]
+    [InlineData("delete cookies", "browser-cache")]
+    [InlineData("清除缓存", "browser-cache")]
+    [InlineData("temp files", "temp-files")]
+    [InlineData("清理垃圾", "temp-files")]
+    [InlineData("free up disk space", "storage-full")]
+    [InlineData("C盘满了", "storage-full")]
     public void Find_PutsTheRightPlaceFirst(string query, string expectedId) =>
         Assert.Equal(expectedId, ProblemSearch.Find(query).FirstOrDefault()?.Id);
 

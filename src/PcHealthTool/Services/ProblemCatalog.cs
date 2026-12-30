@@ -85,6 +85,12 @@ public static class ProblemCatalog
             Strong: "ethernet cable lan disconnect disconnecting drops dropping 网线 以太网 有线 断线 掉线 断开",
             Weak: "internet network connection 网络 网卡"),
 
+        new("browser-cache", Topic.Internet, "\uE74D", L.N("Clear browser cache or cookies"), L.N("Press these keys in Edge, Chrome or Firefox, then choose what to clear. Clearing cookies signs you out of websites."),
+            new ProblemTarget.ShortcutOnly(),
+            Strong: "cache cookie cookies 缓存",
+            Weak: "clear delete browser history website 清除 清理 删除 浏览器 网页 历史",
+            Shortcut: L.N("Ctrl + Shift + Delete")),
+
         // Devices
         new("device-not-recognized", Topic.Devices, "\uE772", L.N("A device is not recognized"), L.N("Finds devices with errors and old drivers. It never installs drivers by itself."),
             new ProblemTarget.Page(AppPage.Drivers),
@@ -108,7 +114,11 @@ public static class ProblemCatalog
         new("storage-full", Topic.Storage, "\uEDA2", L.N("Storage is full"), L.N("See what takes up space and remove files you do not need."),
             new ProblemTarget.Windows(L.N("Storage settings"), "ms-settings:storagesense"),
             Strong: "storage space disk full drive 空间 存储 磁盘 硬盘 容量 盘满",
-            Weak: "clean cleanup junk temp files delete 清理 垃圾 临时文件 删除 文件 满 盘"),
+            Weak: "clean cleanup junk files delete 清理 垃圾 删除 文件 满 盘"),
+        new("temp-files", Topic.Storage, "\uEA99", L.N("Delete temporary files"), L.N("Choose Temporary files, check the list, then remove what you do not need. Leave Downloads unticked to keep those files."),
+            new ProblemTarget.Windows(L.N("Storage settings"), "ms-settings:storagesense"),
+            Strong: "temp temporary junk cleanup clean 临时文件 临时 垃圾 清理",
+            Weak: "files delete clear space 文件 删除 清除 空间"),
         new("virus", Topic.CrashesAndSecurity, "\uEA18", L.N("Check for viruses"), L.N("Scan the PC and see if your protection is on."),
             new ProblemTarget.Windows(L.N("Windows Security"), "windowsdefender:"),
             Strong: "virus viruses malware antivirus security firewall defender 病毒 杀毒 木马 防火墙 安全",
