@@ -7,6 +7,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
+using PcHealthTool.Models;
 using PcHealthTool.Services;
 
 namespace PcHealthTool;
@@ -38,7 +39,13 @@ public partial class MainWindow : Window
             AdminSubText.Text = L.T("Some fixes need administrator rights");
         }
 
-        Nav.SelectedIndex = 0;
+        HomePage.SetParts(
+        [
+            new(AppPage.Health, HealthPage.ScanAsync),
+            new(AppPage.Network, NetworkPage.ScanAsync),
+            new(AppPage.Drivers, DriversPage.ScanAsync),
+        ]);
+        GoToPage(AppPage.Home);
         ApplyTextScale(AppSettings.Current.TextScale);
         FontManager.Changed += UpdateSidebarWidth;
         UpdateSidebarWidth();
@@ -47,7 +54,7 @@ public partial class MainWindow : Window
         Dispatcher.BeginInvoke(StartUpdateChecks, DispatcherPriority.ApplicationIdle);
 
         // Keyboard shortcuts need focus inside the window; start on the sidebar.
-        Loaded += (_, _) => (Nav.ItemContainerGenerator.ContainerFromIndex(Nav.SelectedIndex) as UIElement)?.Focus();
+        Loaded += (_, _) => GoToPage(_page);
 
         _toastTimer.Tick += (_, _) => { _toastTimer.Stop(); Toast.Visibility = Visibility.Collapsed; };
 
@@ -330,9 +337,11 @@ public partial class MainWindow : Window
         bool ctrl = Keyboard.Modifiers == ModifierKeys.Control;
         bool none = Keyboard.Modifiers == ModifierKeys.None;
 
-        if (ctrl && key is >= Key.D1 and <= Key.D7) GoToPage(key - Key.D1);
-        else if (ctrl && key is >= Key.NumPad1 and <= Key.NumPad7) GoToPage(key - Key.NumPad1);
-        else if (ctrl && key == Key.OemComma) GoToPage(Nav.Items.Count - 1);
+        if (ctrl && PageFor(key) is { } page)
+        {
+            GoToPage(page);
+            ShowToast(page.Title());
+        }
         else if (ctrl && key is Key.OemPlus or Key.Add) StepTextScale(+1);
         else if (ctrl && key is Key.OemMinus or Key.Subtract) StepTextScale(-1);
         else if (ctrl && key is Key.D0 or Key.NumPad0)
@@ -346,46 +355,52 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    private FrameworkElement? CurrentPage => Nav.SelectedIndex >= 0 ? Pages.Children[Nav.SelectedIndex] as FrameworkElement : null;
-
-    private string CurrentPageName => L.T(((string)((ListBoxItem)Nav.SelectedItem).Tag).Split('|')[0]);
-
-    private void GoToPage(int index)
+    /// <summary>The page for Ctrl + this key.</summary>
+    private static AppPage? PageFor(Key key) => key switch
     {
-        if (index < 0 || index >= Nav.Items.Count) return;
-        Nav.SelectedIndex = index;
-        (Nav.ItemContainerGenerator.ContainerFromIndex(index) as UIElement)?.Focus();
-        ShowToast(CurrentPageName);
+        >= Key.D1 and <= Key.D8 => (AppPage)(key - Key.D1),
+        >= Key.NumPad1 and <= Key.NumPad8 => (AppPage)(key - Key.NumPad1),
+        Key.OemComma => AppPage.Settings,
+        _ => null,
+    };
+
+    private AppPage _page = AppPage.Home;
+
+    private FrameworkElement CurrentView => (FrameworkElement)Pages.Children[(int)_page];
+
+    /// <summary>The only way code changes page.</summary>
+    public void GoToPage(AppPage page)
+    {
+        Nav.SelectedIndex = (int)page;
+        (Nav.ItemContainerGenerator.ContainerFromIndex((int)page) as UIElement)?.Focus();
     }
 
     private void FocusSearch()
     {
-        if (CurrentPage?.FindName("SearchBox") is TextBox { IsVisible: true } box)
+        if (CurrentView.FindName("SearchBox") is TextBox { IsVisible: true } box)
         {
             box.Focus();
             box.SelectAll();
         }
-        else if (CurrentPage?.FindName("SearchBox") is TextBox)
+        else if (CurrentView.FindName("SearchBox") is TextBox)
             ShowToast(L.T("Run the scan first, then search the results"));
         else
-            ShowToast(L.F("{0} has no search box", CurrentPageName));
+            ShowToast(L.F("{0} has no search box", _page.Title()));
     }
 
     private void RefreshPage()
     {
-        if (CurrentPage is not { } page) return;
-        if (FindPrimaryButton(page) is { } button)
+        var buttons = new[] { "RefreshButton", "DiagnoseButton", "ScanButton" }.Select(CurrentView.FindName).OfType<Button>().ToList();
+        if (buttons.FirstOrDefault(b => b.IsEnabled && b.IsVisible) is { } button)
         {
             button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
             ShowToast(button.Content is string s ? s : L.T("Refreshing…"));
         }
         else
-            ShowToast(Nav.SelectedIndex == 0 ? L.T("Processes refresh by themselves every 2 seconds") : L.F("Nothing to refresh on {0}", CurrentPageName));
+            ShowToast(_page == AppPage.Processes ? L.T("Processes refresh by themselves every 2 seconds")
+                : buttons.Count > 0 ? L.T("Already checking…")
+                : L.F("Nothing to refresh on {0}", _page.Title()));
     }
-
-    private static Button? FindPrimaryButton(FrameworkElement page) =>
-        new[] { "RefreshButton", "DiagnoseButton", "ScanButton" }
-            .Select(page.FindName).OfType<Button>().FirstOrDefault(b => b.IsEnabled && b.IsVisible);
 
     private const double MinPageHeight = 600;
 
@@ -394,8 +409,8 @@ public partial class MainWindow : Window
 
     private void UpdatePageHeight()
     {
-        // Pages with their own scrolling (Network, Drivers, Health check, Settings) just fill the window.
-        bool tablePage = CurrentPage is Views.ProcessesView or Views.StartupView or Views.HistoryView;
+        // Pages with their own scrolling (Home, Network, Drivers, Health check, Settings) just fill the window.
+        bool tablePage = _page is AppPage.Processes or AppPage.Startup or AppPage.History;
         var available = PageScroller.ActualHeight - Pages.Margin.Bottom;
         if (available > 0) Pages.Height = tablePage ? Math.Max(available, MinPageHeight) : available;
     }
@@ -425,11 +440,11 @@ public partial class MainWindow : Window
     private void Nav_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (Nav.SelectedIndex < 0) return;
-        for (int i = 0; i < Pages.Children.Count; i++)
-            Pages.Children[i].Visibility = i == Nav.SelectedIndex ? Visibility.Visible : Visibility.Collapsed;
-        var parts = ((string)((ListBoxItem)Nav.SelectedItem).Tag).Split('|');
-        PageTitle.Text = L.T(parts[0]);
-        PageSubtitle.Text = parts.Length > 1 ? L.T(parts[1]) : "";
+        CurrentView.Visibility = Visibility.Collapsed;
+        _page = (AppPage)Nav.SelectedIndex;
+        CurrentView.Visibility = Visibility.Visible;
+        PageTitle.Text = _page.Title();
+        PageSubtitle.Text = _page.Subtitle();
         UpdateHeaderLayout();
         UpdatePageHeight();
         PageScroller.ScrollToTop();

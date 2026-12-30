@@ -46,43 +46,49 @@
 
             <ListBox x:Name="Nav" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource NavItem}"
                      SelectionChanged="Nav_SelectionChanged" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                <ListBoxItem ToolTip="Running apps with live CPU and memory use (Ctrl+1)" Tag="Processes|Live view of running apps — sort, filter and end the ones you don't need.">
+                <ListBoxItem ToolTip="Check this PC, or search for a problem (Ctrl+1)">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xE80F;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="28" VerticalAlignment="Center" />
+                        <TextBlock Text="Home" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ListBoxItem>
+                <ListBoxItem ToolTip="Running apps with live CPU and memory use (Ctrl+2)">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="28" VerticalAlignment="Center" />
                         <TextBlock Text="Processes" VerticalAlignment="Center" />
                     </StackPanel>
                 </ListBoxItem>
-                <ListBoxItem ToolTip="Apps, tasks and services that start without you (Ctrl+2)" Tag="Startup &amp; background|Everything that launches apps without you opening them.">
+                <ListBoxItem ToolTip="Apps, tasks and services that start without you (Ctrl+3)">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE7E8;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="28" VerticalAlignment="Center" />
                         <TextBlock Text="Startup &amp; background" VerticalAlignment="Center" />
                     </StackPanel>
                 </ListBoxItem>
-                <ListBoxItem ToolTip="Ethernet diagnosis, connection test and drop logger (Ctrl+3)" Tag="Network|Diagnose Ethernet drops, test connection quality and log disconnects.">
+                <ListBoxItem ToolTip="Ethernet diagnosis, connection test and drop logger (Ctrl+4)">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE839;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="28" VerticalAlignment="Center" />
                         <TextBlock Text="Network" VerticalAlignment="Center" />
                     </StackPanel>
                 </ListBoxItem>
-                <ListBoxItem ToolTip="Device problems and old drivers (Ctrl+4)" Tag="Drivers|Find device problems and outdated drivers. Nothing is installed automatically.">
+                <ListBoxItem ToolTip="Device problems and old drivers (Ctrl+5)">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE772;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="28" VerticalAlignment="Center" />
                         <TextBlock Text="Drivers" VerticalAlignment="Center" />
                     </StackPanel>
                 </ListBoxItem>
-                <ListBoxItem ToolTip="Disk, storage, crash and update checks (Ctrl+5)" Tag="Health check|Read-only checks of storage, disks, crashes, updates and boot time.">
+                <ListBoxItem ToolTip="Disk, storage, crash and update checks (Ctrl+6)">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE95E;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="28" VerticalAlignment="Center" />
                         <TextBlock Text="Health check" VerticalAlignment="Center" />
                     </StackPanel>
                 </ListBoxItem>
-                <ListBoxItem ToolTip="Everything this app changed, with undo (Ctrl+6)" Tag="Change history|Every change this app made, with undo.">
+                <ListBoxItem ToolTip="Everything this app changed, with undo (Ctrl+7)">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE81C;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="28" VerticalAlignment="Center" />
                         <TextBlock Text="Change history" VerticalAlignment="Center" />
                     </StackPanel>
                 </ListBoxItem>
-                <ListBoxItem ToolTip="Theme, text size, hover help and shortcuts (Ctrl+7 or Ctrl+,)" Tag="Settings|Appearance, text size and behaviour.">
+                <ListBoxItem ToolTip="Theme, text size, hover help and shortcuts (Ctrl+8 or Ctrl+,)">
                     <StackPanel Orientation="Horizontal">
                         <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="15" Width="28" VerticalAlignment="Center" />
                         <TextBlock Text="Settings" VerticalAlignment="Center" />
@@ -175,11 +181,13 @@
                 <ScrollViewer x:Name="PageScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False"
                               SizeChanged="PageScroller_SizeChanged">
                 <Grid x:Name="Pages" Margin="40,0,36,20" VerticalAlignment="Top">
-                    <views:ProcessesView />
+                    <!-- Same order as AppPage and the sidebar -->
+                    <views:HomeView x:Name="HomePage" />
+                    <views:ProcessesView Visibility="Collapsed" />
                     <views:StartupView Visibility="Collapsed" />
-                    <views:NetworkView Visibility="Collapsed" />
-                    <views:DriversView Visibility="Collapsed" />
-                    <views:HealthView Visibility="Collapsed" />
+                    <views:NetworkView x:Name="NetworkPage" Visibility="Collapsed" />
+                    <views:DriversView x:Name="DriversPage" Visibility="Collapsed" />
+                    <views:HealthView x:Name="HealthPage" Visibility="Collapsed" />
                     <views:HistoryView Visibility="Collapsed" />
                     <views:SettingsView Visibility="Collapsed" />
                 </Grid>

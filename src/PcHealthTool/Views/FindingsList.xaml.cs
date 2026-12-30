@@ -18,6 +18,16 @@ public partial class FindingsList : UserControl
         set => SetValue(FindingsProperty, value);
     }
 
+    /// <summary>Shows an "Open {page}" button on each finding. For lists that are not on the finding's own page.</summary>
+    public static readonly DependencyProperty ShowPageButtonProperty =
+        DependencyProperty.Register(nameof(ShowPageButton), typeof(bool), typeof(FindingsList));
+
+    public bool ShowPageButton
+    {
+        get => (bool)GetValue(ShowPageButtonProperty);
+        set => SetValue(ShowPageButtonProperty, value);
+    }
+
     private Severity? _severity;
 
     public FindingsList() => InitializeComponent();
@@ -54,6 +64,11 @@ public partial class FindingsList : UserControl
     private void ApplyFilter()
     {
         if (Items is not null) Items.ItemsSource = ListFilters.FilterFindings(All, _severity).ToList();
+    }
+
+    private void OpenPage_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: Finding { Page: { } page } }) (Window.GetWindow(this) as MainWindow)?.GoToPage(page);
     }
 
     private async void Action_Click(object sender, RoutedEventArgs e)

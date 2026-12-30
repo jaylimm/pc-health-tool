@@ -62,7 +62,7 @@ public partial class SettingsView : UserControl
 
         ShortcutList.ItemsSource = new[]
         {
-            new Shortcut("Ctrl+1 … 7", L.T("Go to a page (in sidebar order)")),
+            new Shortcut("Ctrl+1 … 8", L.T("Go to a page (in sidebar order)")),
             new Shortcut("Ctrl+,", L.T("Open Settings")),
             new Shortcut("Ctrl+F", L.T("Search on the current page")),
             new Shortcut(L.T("F5 or Ctrl+R"), L.T("Refresh / run the scan on this page")),

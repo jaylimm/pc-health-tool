@@ -45,6 +45,8 @@ public sealed class Finding
     public RiskLevel FixRisk { get; init; } = RiskLevel.None;
     public bool FixNeedsAdmin { get; init; }
     public FindingAction? Action { get; init; }
+    /// <summary>The page whose scan found this. Set when the results are stored.</summary>
+    public AppPage? Page { get; set; }
 
     public string SeverityIcon => Severity switch
     {
@@ -89,6 +91,8 @@ public sealed class Finding
         RiskLevel.High => L.T("High"),
         _ => L.T("None"),
     };
+
+    public string OpenPageText => Page is { } page ? L.F("Open {0}", page.Title()) : "";
 
     public bool HasFixSteps => FixSteps.Count > 0;
     public bool HasAction => Action is not null;
