@@ -153,9 +153,11 @@ public partial class HomeView : UserControl
         bool good = open == 0 && failed.Count == 0;
 
         CheckTitle.Text = good ? L.T("Everything looks good")
-            : open > 0 ? L.F("{0} thing(s) to look at", open)
+            : open == 1 ? L.T("1 thing to look at")
+            : open > 1 ? L.F("{0} things to look at", open)
             : L.T("The check did not finish");
-        CheckText.Text = (results.Count > open ? L.F("{0} other result(s) need no action.", results.Count - open) + " " : "") +
+        int fine = results.Count - open;
+        CheckText.Text = (fine == 0 ? "" : (fine == 1 ? L.T("1 other result needs no action.") : L.F("{0} other results need no action.", fine)) + " ") +
             L.F("Checked at {0:HH:mm}.", _checkedAt) +
             (failed.Count > 0 ? Environment.NewLine + L.F("Could not check: {0}. Open the page to see why.", string.Join(", ", failed)) : "");
         CheckGlyph.Text = good ? "\uE73E" : "\uE7BA";
@@ -198,7 +200,7 @@ public partial class HomeView : UserControl
     private void SearchBox_KeyDown(object sender, KeyEventArgs e)
     {
         if (e.Key == Key.Escape) SearchBox.Clear();
-        else if (e.Key == Key.Enter && ResultsList.Items.OfType<Result>().FirstOrDefault(r => r.Kind != ResultKind.Shortcut) is { } first) Open(first);
+        else if (e.Key == Key.Enter && ResultsList.Items.OfType<Result>().FirstOrDefault() is { } best) Open(best);
         else return;
         e.Handled = true;
     }

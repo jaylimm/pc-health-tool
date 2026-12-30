@@ -17,6 +17,9 @@ public class ProblemSearchTests
     [InlineData("how do i screenshot", "screenshot")]
     [InlineData("printer not printing", "printer")]
     [InlineData("device manager", "device-manager")]
+    [InlineData("internet keeps dropping", "slow-internet")]
+    [InlineData("ethernet keeps dropping", "ethernet-drops")]
+    [InlineData("change wallpaper", "wallpaper")]
     [InlineData("没有声音", "no-sound")]
     [InlineData("电脑很慢", "pc-slow")]
     [InlineData("网络很慢", "slow-internet")]
@@ -27,6 +30,7 @@ public class ProblemSearchTests
     [InlineData("打印机", "printer")]
     [InlineData("注册表", "registry-editor")]
     [InlineData("声", "no-sound")]
+    [InlineData("桌面壁纸", "wallpaper")]
     public void Find_PutsTheRightPlaceFirst(string query, string expectedId) =>
         Assert.Equal(expectedId, ProblemSearch.Find(query).FirstOrDefault()?.Id);
 

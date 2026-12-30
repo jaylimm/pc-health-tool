@@ -13,9 +13,11 @@
   "Checking…": "正在检查…",
   "Failed": "失败",
   "Everything looks good": "一切正常",
-  "{0} thing(s) to look at": "有 {0} 项需要查看",
+  "1 thing to look at": "有 1 项需要查看",
+  "{0} things to look at": "有 {0} 项需要查看",
   "The check did not finish": "检查未完成",
-  "{0} other result(s) need no action.": "另有 {0} 项结果无需操作。",
+  "1 other result needs no action.": "另有 1 项结果无需操作。",
+  "{0} other results need no action.": "另有 {0} 项结果无需操作。",
   "Checked at {0:HH:mm}.": "检查时间：{0:HH:mm}。",
   "Could not check: {0}. Open the page to see why.": "无法检查：{0}。请打开该页面查看原因。",
 
@@ -102,6 +104,9 @@
 
   "Change the theme, text size or language of this app": "更改此应用的主题、文字大小或语言",
   "Pick a light or dark theme, make text bigger, or switch language.": "选择浅色或深色主题、放大文字或切换语言。",
+  "Change the wallpaper": "更换壁纸",
+  "Choose a picture, a colour or a slideshow for your desktop.": "为桌面选择图片、颜色或幻灯片放映。",
+  "Background settings": "背景设置",
   "Date or time is wrong": "日期或时间不对",
   "Set the clock and the time zone.": "设置时钟和时区。",
   "Date and time settings": "日期和时间设置",
