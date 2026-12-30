@@ -19,7 +19,7 @@ public class LocalizationTests
 
     private static readonly string[] XamlTextAttributes = ["Text", "Content", "ToolTip", "Header", "Title"];
 
-    /// <summary>English text the user can see: literal XAML text plus every L.T/L.F string in code.</summary>
+    /// <summary>English text the user can see: literal XAML text plus every L.T/L.F/L.N string in code.</summary>
     private static IEnumerable<(string File, string Text)> EnglishTexts()
     {
         foreach (var file in Directory.EnumerateFiles(SourceDir, "*.xaml", SearchOption.AllDirectories).Where(NotBuildOutput))
@@ -33,7 +33,7 @@ public class LocalizationTests
             }
         }
 
-        var call = new Regex(@"\bL\.[TF]\(\s*""((?:[^""\\]|\\.)*)""");
+        var call = new Regex(@"\bL\.[TFN]\(\s*""((?:[^""\\]|\\.)*)""");
         foreach (var file in Directory.EnumerateFiles(SourceDir, "*.cs", SearchOption.AllDirectories).Where(NotBuildOutput))
             foreach (Match m in call.Matches(File.ReadAllText(file)))
                 yield return (Path.GetFileName(file), Regex.Unescape(m.Groups[1].Value));

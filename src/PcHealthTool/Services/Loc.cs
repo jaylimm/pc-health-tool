@@ -55,6 +55,9 @@ public static class L
     public static string T(string english) =>
         _strings.TryGetValue(english, out var translated) ? translated : english;
 
+    /// <summary>Marks English text in a data table as needing a translation. Translate it with <see cref="T"/> when it is shown.</summary>
+    public static string N(string english) => english;
+
     /// <summary>Translates an English format string ("{0} apps"), then fills in the values.</summary>
     public static string F(string englishFormat, params object?[] args) =>
         string.Format(CultureInfo.CurrentCulture, T(englishFormat), args);

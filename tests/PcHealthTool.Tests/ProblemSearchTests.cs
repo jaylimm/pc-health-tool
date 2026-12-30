@@ -1,0 +1,52 @@
+using PcHealthTool.Services;
+
+namespace PcHealthTool.Tests;
+
+public class ProblemSearchTests
+{
+    [Theory]
+    [InlineData("no sound", "no-sound")]
+    [InlineData("sond", "no-sound")]
+    [InlineData("my wi-fi is slow", "slow-internet")]
+    [InlineData("why is my computer so slow", "pc-slow")]
+    [InlineData("pc takes forever to turn on", "pc-takes-long-to-start")]
+    [InlineData("blutooth", "bluetooth")]
+    [InlineData("delete a program", "uninstall-app")]
+    [InlineData("laptop crashed", "crashes")]
+    [InlineData("edit registry", "registry-editor")]
+    [InlineData("how do i screenshot", "screenshot")]
+    [InlineData("printer not printing", "printer")]
+    [InlineData("device manager", "device-manager")]
+    [InlineData("没有声音", "no-sound")]
+    [InlineData("电脑很慢", "pc-slow")]
+    [InlineData("网络很慢", "slow-internet")]
+    [InlineData("wifi慢", "slow-internet")]
+    [InlineData("蓝牙连不上", "bluetooth")]
+    [InlineData("开机慢", "pc-takes-long-to-start")]
+    [InlineData("卸载软件", "uninstall-app")]
+    [InlineData("打印机", "printer")]
+    [InlineData("注册表", "registry-editor")]
+    [InlineData("声", "no-sound")]
+    public void Find_PutsTheRightPlaceFirst(string query, string expectedId) =>
+        Assert.Equal(expectedId, ProblemSearch.Find(query).FirstOrDefault()?.Id);
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("?!")]
+    [InlineData("xyzzy qwrtp")]
+    [InlineData("葡萄")]
+    public void Find_ReturnsNothingWhenNothingFits(string query) => Assert.Empty(ProblemSearch.Find(query));
+
+    [Theory]
+    [InlineData("regedit")]
+    [InlineData("diskmgmt.msc")]
+    public void RiskyTools_WarnFirst(string command)
+    {
+        var tool = Assert.Single(ProblemCatalog.All.Select(p => p.Target).OfType<ProblemTarget.Windows>(), w => w.Command == command);
+        Assert.False(string.IsNullOrWhiteSpace(tool.Warning));
+    }
+
+    [Fact]
+    public void ProblemIds_AreUnique() => Assert.Distinct(ProblemCatalog.All.Select(p => p.Id));
+}
