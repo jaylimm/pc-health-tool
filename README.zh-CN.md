@@ -22,8 +22,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/network-dark.png">
-    <img src="docs/assets/network-light.png" width="860" alt="网络页面，可运行网络诊断和连接质量测试（英文界面）">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/home-dark.png">
+    <img src="docs/assets/home-light.png" width="860" alt="主页，包含“检查我的电脑”按钮、搜索框和主题（英文界面）">
   </picture>
 </p>
 
@@ -56,9 +56,16 @@ PC Health Tool 可检查启动缓慢、以太网断线、驱动程序过旧、�
 | **设置** | 主题（也可自己制作）、字体、文字大小，以及 English 或简体中文。 |
 
 <details>
-<summary><b>更多截图</b>：驱动程序、健康检查、更改记录、设置（英文界面）</summary>
+<summary><b>更多截图</b>：网络、驱动程序、健康检查、更改记录、设置（英文界面）</summary>
 
 <br>
+
+**网络**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/network-dark.png">
+  <img src="docs/assets/network-light.png" width="760" alt="诊断前的网络页面">
+</picture>
 
 **驱动程序**
 

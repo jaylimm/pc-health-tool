@@ -22,8 +22,8 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/network-dark.png">
-    <img src="docs/assets/network-light.png" width="860" alt="The Network page, with buttons to run a diagnosis and a connection quality test">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/home-dark.png">
+    <img src="docs/assets/home-light.png" width="860" alt="The Home page, with a Check my PC button, a search box and topics to browse">
   </picture>
 </p>
 
@@ -56,9 +56,16 @@ Some fixes need admin rights. Click **Restart as administrator** at the bottom o
 | **Settings** | Themes (or make your own), fonts, text size, and English or Simplified Chinese. |
 
 <details>
-<summary><b>More screenshots</b>: Drivers, Health Check, Change History, Settings</summary>
+<summary><b>More screenshots</b>: Network, Drivers, Health Check, Change History, Settings</summary>
 
 <br>
+
+**Network**
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/network-dark.png">
+  <img src="docs/assets/network-light.png" width="760" alt="The Network page before a diagnosis">
+</picture>
 
 **Drivers**
 
