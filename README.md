@@ -35,7 +35,7 @@ PC Health Tool checks for slow startup, Ethernet drops, outdated drivers, low st
 
 1. Run the exe. .NET is bundled, so there is nothing else to install.
 2. Optional: click **Install** in the banner to add the app to the Start menu and desktop. It installs for your account only and needs no admin rights. You can then delete the download.
-3. Open **Health Check** and click **Run health check**.
+3. On **Home**, click **Check my PC**, or type a problem such as "no sound".
 
 > [!NOTE]
 > The exe isn't code-signed, so SmartScreen may warn you. Click **More info → Run anyway**.
@@ -46,6 +46,7 @@ Some fixes need admin rights. Click **Restart as administrator** at the bottom o
 
 | Page | What it does |
 |---|---|
+| **Home** | Checks the whole PC with one button. Or type a problem in your own words, in English or Chinese, and go to the right page in the app or in Windows. |
 | **Processes** | Shows live CPU and memory per app, plus total CPU, GPU and RAM. End one task, or several at once with **Quiet mode**. |
 | **Startup & Background** | Lists startup apps, Store apps, scheduled tasks and services, and lets you disable them. |
 | **Network** | Diagnoses Ethernet and Wi-Fi, tests connection quality and logs Ethernet drops in the background. |
@@ -170,7 +171,7 @@ To uninstall, open Windows **Settings → Apps** and remove PC Health Tool.
 
 | Shortcut | Action |
 |---|---|
-| `Ctrl+1` … `Ctrl+7` | Switch page |
+| `Ctrl+1` … `Ctrl+8` | Switch page |
 | `Ctrl+,` | Settings |
 | `Ctrl+F` | Search |
 | `F5` / `Ctrl+R` | Refresh or run the scan |
@@ -220,6 +221,15 @@ tests/PcHealthTool.Tests/   unit tests
 dotnet publish src\PcHealthTool\PcHealthTool.csproj -c Release -r win-x64 --self-contained true `
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
 ```
+
+</details>
+
+<details>
+<summary><b>Teach the Home search a new word or problem</b></summary>
+
+<br>
+
+The search uses no AI and works offline. It matches what people type against the keywords in [ProblemCatalog.cs](src/PcHealthTool/Services/ProblemCatalog.cs), and allows for small typos. If a search finds the wrong thing, add the missing word to `Strong` (names the problem) or `Weak` (related), in English or Chinese. Then add the search to `ProblemSearchTests.cs`.
 
 </details>
 

@@ -35,7 +35,7 @@ PC Health Tool 可检查启动缓慢、以太网断线、驱动程序过旧、�
 
 1. 运行该 exe。已内置 .NET，无需另外安装任何东西。
 2. 可选：点击横幅中的 **安装**，将应用添加到开始菜单和桌面。仅为当前帐户安装，不需要管理员权限。之后可以删除下载的文件。
-3. 打开 **健康检查**，点击 **运行健康检查**。
+3. 在 **主页** 点击 **检查我的电脑**，或输入问题，例如“没有声音”。
 
 > [!NOTE]
 > 该 exe 没有代码签名，SmartScreen 可能会发出警告。点击 **更多信息 → 仍要运行** 即可。
@@ -46,6 +46,7 @@ PC Health Tool 可检查启动缓慢、以太网断线、驱动程序过旧、�
 
 | 页面 | 作用 |
 |---|---|
+| **主页** | 一键检查整台电脑。也可以用自己的话输入问题（中文或英文），直接转到应用或 Windows 中的对应页面。 |
 | **进程** | 实时显示每个应用的 CPU 和内存占用，以及整体 CPU、GPU 和内存使用率。可逐个结束任务，也可用 **安静模式** 一次结束多个。 |
 | **启动与后台** | 列出启动应用、Microsoft Store 应用、计划任务和服务，并可将其禁用。 |
 | **网络** | 诊断以太网和 Wi-Fi，测试连接质量，并在后台记录以太网断线。 |
@@ -170,7 +171,7 @@ PC Health Tool 可检查启动缓慢、以太网断线、驱动程序过旧、�
 
 | 快捷键 | 作用 |
 |---|---|
-| `Ctrl+1` … `Ctrl+7` | 切换页面 |
+| `Ctrl+1` … `Ctrl+8` | 切换页面 |
 | `Ctrl+,` | 设置 |
 | `Ctrl+F` | 搜索 |
 | `F5` / `Ctrl+R` | 刷新或运行扫描 |
@@ -220,6 +221,15 @@ tests/PcHealthTool.Tests/   单元测试
 dotnet publish src\PcHealthTool\PcHealthTool.csproj -c Release -r win-x64 --self-contained true `
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish
 ```
+
+</details>
+
+<details>
+<summary><b>为主页搜索添加新词或新问题</b></summary>
+
+<br>
+
+搜索不使用 AI，可离线工作。它将用户输入的内容与 [ProblemCatalog.cs](src/PcHealthTool/Services/ProblemCatalog.cs) 中的关键词匹配，并允许小的拼写错误。如果搜索结果不对，请将缺少的词加入 `Strong`（直接说明问题）或 `Weak`（相关词），中英文均可，然后将该搜索添加到 `ProblemSearchTests.cs`。
 
 </details>
 
