@@ -170,11 +170,11 @@ public class ListFilterTests
     }
 
     [Fact]
-    public void ProcessShow_FiltersByProtectionQuietListAndCpu()
+    public void ProcessMatches_ByQuietListCpuAndSafety()
     {
         string[] quiet = ["copilot"];
-        Assert.False(ListFilters.ProcessMatches(Proc("csrss"), ProcessShow.CanEnd, "", quiet));
-        Assert.True(ListFilters.ProcessMatches(Proc("csrss"), ProcessShow.Protected, "", quiet));
+        Assert.True(ListFilters.ProcessMatches(Proc("csrss"), ProcessShow.All, "", quiet, SafetyLevel.Locked));
+        Assert.False(ListFilters.ProcessMatches(Proc("chrome"), ProcessShow.All, "", quiet, SafetyLevel.Locked));
         Assert.True(ListFilters.ProcessMatches(Proc("Copilot"), ProcessShow.QuietList, "", quiet));
         Assert.False(ListFilters.ProcessMatches(Proc("chrome"), ProcessShow.QuietList, "", quiet));
         Assert.False(ListFilters.ProcessMatches(Proc("chrome", 0.2), ProcessShow.UsingCpu, "", quiet));
@@ -348,11 +348,13 @@ public class ThemeAndCategoryTests
     [Fact]
     public void Fonts_OnlyOfferInstalled_AndFallBackToDefault()
     {
-        var available = FontManager.Filter(["Arial", "verdana"]);
+        var available = FontManager.Filter(FontManager.Candidates, FontManager.DefaultFont, ["Arial", "verdana"]);
         Assert.Equal([FontManager.DefaultFont, "Arial", "Verdana"], available.Select(f => f.Name));
-        Assert.Equal("Verdana", FontManager.Resolve("VERDANA", available));
-        Assert.Equal(FontManager.DefaultFont, FontManager.Resolve("Aptos", available));
-        Assert.Equal(FontManager.DefaultFont, FontManager.Resolve(null, available));
+        string[] installed = ["Segoe UI", "Verdana", "My Own Font"];
+        Assert.Equal("Verdana", FontManager.Resolve("VERDANA", FontManager.DefaultFont, installed));
+        Assert.Equal("My Own Font", FontManager.Resolve("My Own Font", FontManager.DefaultFont, installed));
+        Assert.Equal(FontManager.DefaultFont, FontManager.Resolve("Aptos", FontManager.DefaultFont, installed));
+        Assert.Equal(FontManager.DefaultFont, FontManager.Resolve(null, FontManager.DefaultFont, installed));
     }
 
     [Theory]
@@ -420,12 +422,24 @@ public class UpdateCheckerTests
     [InlineData(false, null, false)]
     [InlineData(true, null, true)]
     [InlineData(true, -2.0, false)]
-    [InlineData(true, -25.0, true)]
+    [InlineData(true, -7.0, true)]
     [InlineData(true, 5.0, true)] // clock moved back: check again
-    public void CheckIsDue_AtMostOncePerDay(bool enabled, double? hoursSinceLast, bool expected)
+    public void CheckIsDue_WhenTheAppOpensAndEverySixHours(bool enabled, double? hoursSinceLast, bool expected)
     {
         var now = new DateTime(2026, 12, 18, 12, 0, 0);
-        var s = new AppSettings { CheckForUpdates = enabled, LastUpdateCheck = hoursSinceLast is { } h ? now.AddHours(h) : null };
-        Assert.Equal(expected, UpdateChecker.CheckIsDue(s, now));
+        Assert.Equal(expected, UpdateChecker.CheckIsDue(enabled, hoursSinceLast is { } h ? now.AddHours(h) : null, now));
     }
+
+    [Fact]
+    public void ParseReleaseAddress_FindsTheVersionAndDownload()
+    {
+        var info = UpdateChecker.ParseReleaseAddress("https://github.com/jaylimm/pc-health-tool/releases/tag/v9.1.0")!;
+        Assert.Equal(new Version(9, 1, 0), info.Version);
+        Assert.Equal("https://github.com/jaylimm/pc-health-tool/releases/download/v9.1.0/PcHealthTool.exe", info.DownloadUrl);
+    }
+
+    [Theory]
+    [InlineData("https://github.com/jaylimm/pc-health-tool/releases")] // no release yet
+    [InlineData("https://example.com/jaylimm/pc-health-tool/releases/tag/v9.1.0")]
+    public void ParseReleaseAddress_IgnoresOtherPages(string address) => Assert.Null(UpdateChecker.ParseReleaseAddress(address));
 }

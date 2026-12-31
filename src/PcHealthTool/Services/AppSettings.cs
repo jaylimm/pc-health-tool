@@ -32,7 +32,6 @@ public sealed class AppSettings
     /// <summary>Font for Chinese characters when the app is in Chinese (Latin text keeps <see cref="FontFamily"/>).</summary>
     public string ChineseFont { get; set; } = FontManager.DefaultChineseFont;
     public bool CheckForUpdates { get; set; }
-    public DateTime? LastUpdateCheck { get; set; }
     /// <summary>Release the user chose "Not now" for; the banner stays hidden until a newer one appears.</summary>
     public string? SkippedUpdateVersion { get; set; }
     public bool InstallPromptDismissed { get; set; }

@@ -138,7 +138,7 @@ public partial class MainWindow : Window
     {
         Root.LayoutTransform = Math.Abs(scale - 1) >= 0.001 ? new ScaleTransform(scale, scale) : Transform.Identity;
         UpdateTextRendering();
-        FontManager.Apply(AppSettings.Current.FontFamily, scale);
+        FontManager.Apply(scale);
     }
 
     /// <summary>
@@ -199,7 +199,7 @@ public partial class MainWindow : Window
         ShowToast(L.T("You can install anytime from Settings → App"));
     }
 
-    private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromHours(1) };
+    private readonly DispatcherTimer _updateTimer = new() { Interval = TimeSpan.FromMinutes(15) };
     private UpdateChecker.UpdateInfo? _update;
     private bool _checkingUpdate;
     private bool _updatesStarted;
@@ -216,11 +216,15 @@ public partial class MainWindow : Window
         }
         else Task.Run(UpdateChecker.CleanUp);
 
-        // The app can stay in the tray for days, so check again whenever a day has passed.
-        _updateTimer.Tick += (_, _) => { if (UpdateChecker.CheckIsDue(AppSettings.Current, DateTime.Now)) _ = CheckForUpdatesAsync(manual: false); };
+        // The app can stay in the tray for days, and the first check fails if the PC is still connecting, so keep asking when one is due.
+        _updateTimer.Tick += (_, _) => CheckForUpdatesIfDue();
         _updateTimer.Start();
-        if (UpdateChecker.CheckIsDue(AppSettings.Current, DateTime.Now))
-            Task.Delay(TimeSpan.FromSeconds(5)).ContinueWith(_ => Dispatcher.BeginInvoke(() => CheckForUpdatesAsync(manual: false)));
+        Task.Delay(TimeSpan.FromSeconds(5)).ContinueWith(_ => Dispatcher.BeginInvoke(CheckForUpdatesIfDue));
+    }
+
+    private void CheckForUpdatesIfDue()
+    {
+        if (UpdateChecker.CheckIsDue(AppSettings.Current.CheckForUpdates, UpdateChecker.LastCheck, DateTime.Now)) _ = CheckForUpdatesAsync(manual: false);
     }
 
     /// <summary>Asks GitHub for a newer release and shows the banner. Returns a short status for Settings.</summary>
@@ -233,7 +237,12 @@ public partial class MainWindow : Window
             var info = await UpdateChecker.CheckAsync();
             if (info is null) return L.T("No releases published yet.");
             if (!UpdateChecker.IsNewer(info)) return L.F("You have the latest version ({0}).", UpdateChecker.CurrentVersion);
-            if (manual || AppSettings.Current.SkippedUpdateVersion != info.Version.ToString()) ShowUpdateBanner(info);
+            bool alreadyShown = UpdateBanner.Visibility == Visibility.Visible && _update?.Version == info.Version;
+            if (!alreadyShown && (manual || AppSettings.Current.SkippedUpdateVersion != info.Version.ToString()))
+            {
+                ShowUpdateBanner(info);
+                if (!IsVisible) App.Tray?.ShowInfo(UpdateTitle.Text, L.T("Click here to open the app and update."));
+            }
             return L.F("Version {0} is available.", info.Version);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)

@@ -38,6 +38,17 @@ public class ProblemSearchTests
     [InlineData("清理垃圾", "temp-files")]
     [InlineData("free up disk space", "storage-full")]
     [InlineData("C盘满了", "storage-full")]
+    [InlineData("lock my computer", "lock-pc")]
+    [InlineData("split screen", "snap-windows")]
+    [InlineData("type emoji", "emoji")]
+    [InlineData("black screen", "black-screen")]
+    [InlineData("screen frozen", "black-screen")]
+    [InlineData("关闭程序", "close-window")]
+    [InlineData("reopen closed tab", "reopen-tab")]
+    [InlineData("锁屏", "lock-pc")]
+    [InlineData("分屏", "snap-windows")]
+    [InlineData("录屏", "record-screen")]
+    [InlineData("黑屏", "black-screen")]
     public void Find_PutsTheRightPlaceFirst(string query, string expectedId) =>
         Assert.Equal(expectedId, ProblemSearch.Find(query).FirstOrDefault()?.Id);
 

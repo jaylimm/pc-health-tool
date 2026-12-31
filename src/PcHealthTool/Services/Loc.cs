@@ -19,7 +19,11 @@ public static class L
     public const string English = "en";
     public const string Chinese = "zh-CN";
 
-    public sealed record LanguageChoice(string Code, string Name);
+    public sealed record LanguageChoice(string Code, string Name)
+    {
+        /// <summary>Shown in the closed drop-down.</summary>
+        public override string ToString() => Name;
+    }
 
     /// <summary>Choices for Settings. Names are in their own language so anyone can find theirs.</summary>
     public static IReadOnlyList<LanguageChoice> Choices { get; } =

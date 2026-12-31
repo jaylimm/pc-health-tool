@@ -26,13 +26,16 @@
 
                 <WrapPanel Margin="0,14,0,0">
                     <TextBox x:Name="SearchBox" ToolTip="Filter by app name, description or file path (Ctrl+F)" Style="{StaticResource SearchBox}" TextChanged="Search_TextChanged" Margin="0,0,14,8" />
-                    <ListBox x:Name="ShowBox" Style="{StaticResource ChipList}" SelectedIndex="0" SelectionChanged="Filter_Changed" Margin="0,0,14,8">
+                    <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Show" Style="{StaticResource FieldLabel}" Margin="0,0,8,8" />
+                    <ListBox x:Name="ShowBox" Style="{StaticResource Segmented}" SelectedIndex="0" SelectionChanged="Show_Changed" Margin="0,0,14,8">
                         <ListBoxItem Content="All apps" ToolTip="Every running app" />
-                        <ListBoxItem Content="Can end" ToolTip="Hide protected Windows processes" />
-                        <ListBoxItem Content="Protected" ToolTip="Only Windows processes this app won't end" />
-                        <ListBoxItem Content="Quiet list" ToolTip="Only apps saved in your Quiet mode list" />
-                        <ListBoxItem Content="Using CPU" ToolTip="Only apps using at least 0.5% CPU right now" />
+                        <ListBoxItem Content="Busy now" ToolTip="Only apps using at least 0.5% CPU right now" />
+                        <ListBoxItem Content="My Quiet mode list" ToolTip="Only running apps you saved to your Quiet mode list (bottom of this page)" />
                     </ListBox>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Safety" Style="{StaticResource FieldLabel}" Margin="0,0,8,8" />
                     <ListBox x:Name="SafetyBox" Style="{StaticResource Segmented}" SelectedIndex="0" SelectionChanged="Filter_Changed" Margin="0,0,0,8">
                         <ListBoxItem Content="Any" ToolTip="Any safety level" />
                         <ListBoxItem Content="Safe" ToolTip="Fine to end — you only lose unsaved work" />
@@ -40,6 +43,7 @@
                         <ListBoxItem Content="Avoid" ToolTip="Security or device-management software — better left running" />
                         <ListBoxItem Content="Locked" ToolTip="Protected Windows processes this app won't end" />
                     </ListBox>
+                    </StackPanel>
                 </WrapPanel>
 
                 <Border Height="1" Background="{DynamicResource BorderBrushLight}" Margin="0,6,0,12" />

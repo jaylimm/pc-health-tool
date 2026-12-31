@@ -187,8 +187,13 @@
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
                         <TextBlock Text="Font" Style="{StaticResource FieldLabel}" Width="80" VerticalAlignment="Center" />
-                        <ComboBox x:Name="FontBox" Width="380" SelectionChanged="Font_Changed"
-                                  ToolTip="Font used for all text in the app. Only fonts installed on this PC are listed.">
+                        <ComboBox x:Name="FontBox" Width="380" TextSearch.TextPath="Name" ScrollViewer.CanContentScroll="True" SelectionChanged="Font_Changed"
+                                  ToolTip="Font used for all text in the app. Lists every text font on this PC, best choices first. Type a name to jump to it.">
+                            <ComboBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <VirtualizingStackPanel />
+                                </ItemsPanelTemplate>
+                            </ComboBox.ItemsPanel>
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal">
@@ -198,11 +203,18 @@
                                 </DataTemplate>
                             </ComboBox.ItemTemplate>
                         </ComboBox>
+                        <Button Content="Get more fonts" Click="GetFonts_Click" Margin="0"
+                                ToolTip="Opens the Fonts page in Windows Settings, where you can add fonts for free. Restart this app to see new ones here." />
                     </StackPanel>
                     <StackPanel x:Name="ChineseFontRow" Orientation="Horizontal" Margin="0,0,0,10" Visibility="Collapsed">
                         <TextBlock Text="Chinese font" Style="{StaticResource FieldLabel}" Width="80" VerticalAlignment="Center" />
-                        <ComboBox x:Name="ChineseFontBox" Width="380" SelectionChanged="ChineseFont_Changed"
-                                  ToolTip="Font used for Chinese characters. English letters and numbers keep the font above. Only fonts installed on this PC are listed.">
+                        <ComboBox x:Name="ChineseFontBox" Width="380" TextSearch.TextPath="Name" ScrollViewer.CanContentScroll="True" SelectionChanged="ChineseFont_Changed"
+                                  ToolTip="Font used for Chinese characters. English letters and numbers keep the font above. Lists every font on this PC that has Chinese, best choices first.">
+                            <ComboBox.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <VirtualizingStackPanel />
+                                </ItemsPanelTemplate>
+                            </ComboBox.ItemsPanel>
                             <ComboBox.ItemTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal">
@@ -287,10 +299,10 @@
                     <Border Height="1" Background="{DynamicResource BorderBrushLight}" Margin="0,6" />
                     <DockPanel Margin="0,6">
                         <CheckBox x:Name="CheckUpdatesBox" DockPanel.Dock="Right" Margin="0" Checked="CheckUpdates_Changed" Unchecked="CheckUpdates_Changed"
-                                  ToolTip="Once a day, ask GitHub whether a newer version has been released" />
+                                  ToolTip="Ask GitHub whether a newer version is out, each time the app opens and every 6 hours while it runs" />
                         <StackPanel>
                             <TextBlock Text="Check for updates automatically" />
-                            <TextBlock Text="Once a day the app asks GitHub for the latest release. Nothing about your PC is sent. Updates are only installed when you click Download &amp; update."
+                            <TextBlock Text="Asks GitHub for the latest release when the app opens, and every 6 hours while it runs. Nothing about your PC is sent. Updates are only installed when you click Download &amp; update."
                                        FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" />
                         </StackPanel>
                     </DockPanel>

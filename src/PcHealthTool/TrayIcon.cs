@@ -30,6 +30,7 @@ internal sealed class TrayIcon : IDisposable
             Visible = true,
         };
         _icon.DoubleClick += (_, _) => ShowWindow();
+        _icon.BalloonTipClicked += (_, _) => ShowWindow();
 
         App.DropLogger.Logged += entry =>
         {

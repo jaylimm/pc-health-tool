@@ -53,8 +53,6 @@ public partial class SettingsView : UserControl
 
         RebuildGallery();
 
-        FontBox.ItemsSource = FontManager.Available;
-        ChineseFontBox.ItemsSource = FontManager.AvailableChinese;
         ChineseFontRow.Visibility = L.IsChinese ? Visibility.Visible : Visibility.Collapsed;
         LanguageBox.ItemsSource = L.Choices.Select(c => c.Code == L.SystemLanguage
             ? c with { Name = L.F("Windows display language ({0})", L.Choices.First(x => x.Code == L.Resolve(L.SystemLanguage)).Name) }
@@ -74,7 +72,13 @@ public partial class SettingsView : UserControl
         AboutText.Text = L.F("PC Health Tool {0} · report-first, no AI, no telemetry. Settings and logs stay on this PC.", version?.ToString(3));
 
         ThemeManager.Changed += SyncFromSettings;
-        IsVisibleChanged += (_, _) => { if (IsVisible) SyncFromSettings(); };
+        IsVisibleChanged += (_, _) =>
+        {
+            if (!IsVisible) return;
+            FontBox.ItemsSource ??= FontManager.Available;
+            if (L.IsChinese) ChineseFontBox.ItemsSource ??= FontManager.AvailableChinese;
+            SyncFromSettings();
+        };
         SyncFromSettings();
     }
 
@@ -127,10 +131,9 @@ public partial class SettingsView : UserControl
             ?? ((IEnumerable<L.LanguageChoice>)LanguageBox.ItemsSource).First();
         var i = Array.IndexOf(Scales, s.TextScale);
         ScaleBox.SelectedIndex = i >= 0 ? i : -1;
-        var font = FontManager.Resolve(s.FontFamily, FontManager.Available);
-        FontBox.SelectedItem = FontManager.Available.First(f => f.Name == font);
-        var chineseFont = FontManager.ResolveChinese(s.ChineseFont, FontManager.AvailableChinese);
-        ChineseFontBox.SelectedItem = FontManager.AvailableChinese.First(f => f.Name == chineseFont);
+        var (font, chineseFont) = FontManager.InUse(s);
+        FontBox.SelectedItem = FontBox.Items.OfType<FontManager.FontChoice>().FirstOrDefault(f => f.Name == font);
+        ChineseFontBox.SelectedItem = ChineseFontBox.Items.OfType<FontManager.FontChoice>().FirstOrDefault(f => f.Name == chineseFont);
         CheckUpdatesBox.IsChecked = s.CheckForUpdates;
         PreviewInfo.Text = L.IsChinese
             ? $"{current.DisplayName} · {font} + {chineseFont} · {s.TextScale:P0}"
@@ -372,7 +375,7 @@ public partial class SettingsView : UserControl
         var s = AppSettings.Current;
         s.FontFamily = font.Name;
         s.Save();
-        FontManager.Apply(font.Name, s.TextScale);
+        FontManager.Apply(s.TextScale);
         SyncFromSettings();
     }
 
@@ -382,7 +385,7 @@ public partial class SettingsView : UserControl
         var s = AppSettings.Current;
         s.ChineseFont = font.Name;
         s.Save();
-        FontManager.Apply(s.FontFamily, s.TextScale);
+        FontManager.Apply(s.TextScale);
         SyncFromSettings();
     }
 
@@ -432,6 +435,8 @@ public partial class SettingsView : UserControl
         AppSettings.Current.Save();
         Application.Current.Resources["HoverHelp"] = AppSettings.Current.ShowHoverHelp;
     }
+
+    private void GetFonts_Click(object sender, RoutedEventArgs e) => Ui.Open("ms-settings:fonts");
 
     private void OpenData_Click(object sender, RoutedEventArgs e) => Ui.Open(AppPaths.DataDir);
 

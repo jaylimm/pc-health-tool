@@ -148,6 +148,14 @@ public partial class ProcessesView : UserControl
 
     private void Filter_Changed(object sender, SelectionChangedEventArgs e) => RefreshFilter();
 
+    private void Show_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        RefreshFilter();
+        if (_view is null) return;
+        bool emptyList = (ProcessShow)ShowBox.SelectedIndex == ProcessShow.QuietList && AppSettings.Current.QuietModeProcesses.Count == 0;
+        SetStatus(emptyList ? L.T("Your Quiet mode list is empty. Show all apps, select one, then click \"Add to Quiet mode\".") : "");
+    }
+
     private void RefreshFilter()
     {
         if (_view is null) return;

@@ -5,7 +5,7 @@ namespace PcHealthTool.Services;
 
 public enum ProcessSort { CpuHighToLow, CpuLowToHigh, MemoryHighToLow, MemoryLowToHigh, NameAToZ, NameZToA, MostProcesses }
 
-public enum ProcessShow { All, CanEnd, Protected, QuietList, UsingCpu }
+public enum ProcessShow { All, UsingCpu, QuietList }
 
 public enum StatusFilter { All, Enabled, Disabled }
 
@@ -37,8 +37,6 @@ public static class ListFilters
     {
         bool shown = show switch
         {
-            ProcessShow.CanEnd => !g.IsProtected,
-            ProcessShow.Protected => g.IsProtected,
             ProcessShow.QuietList => quietList.Contains(g.Name, StringComparer.OrdinalIgnoreCase),
             ProcessShow.UsingCpu => g.CpuPercent >= ActiveCpuThreshold,
             _ => true,

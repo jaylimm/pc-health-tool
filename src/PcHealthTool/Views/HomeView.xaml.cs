@@ -63,12 +63,10 @@ public partial class HomeView : UserControl
             ResultKind.InThisApp => L.T("In this app"),
             ResultKind.OpensWindows => L.T("Opens Windows"),
             ResultKind.RiskyTool => L.T("Risky tool"),
-            _ => L.T("Shortcut"),
+            _ => L.T(Problem.Shortcut!),
         };
 
-        public string ShortcutText => Problem.Shortcut is not { } keys ? ""
-            : Kind == ResultKind.Shortcut ? L.F("Press {0}", L.T(keys))
-            : L.F("Without this app: {0}", L.T(keys));
+        public string ShortcutText => Problem.Shortcut is { } keys && Kind != ResultKind.Shortcut ? L.F("Without this app: {0}", L.T(keys)) : "";
 
         public string ButtonText => Problem.Target is ProblemTarget.Page p ? L.F("Go to {0}", p.AppPage.Title()) : L.T("Open");
         public string ButtonHelp => Problem.Target is ProblemTarget.Windows w ? L.F("Opens {0} in Windows", L.T(w.Name)) : ButtonText;
@@ -221,6 +219,7 @@ public partial class HomeView : UserControl
         IReadOnlyList<Problem> problems = IsSearching ? ProblemSearch.Find(query) : _topic is { } topic ? ProblemCatalog.In(topic.Info.Topic) : [];
         bool browsing = !IsSearching && _topic is null;
 
+        ResultsList.ItemsPanel = (ItemsPanelTemplate)FindResource(_topic?.Info.Topic == Topic.Shortcuts ? "TwoColumns" : "OneColumn");
         ResultsList.ItemsSource = problems.Select(p => new Result(p)).ToList();
         ResultsTitle.Text = _topic?.Title ?? L.T("Best matches");
         NoMatchTitle.Text = L.F("No match for \"{0}\"", query);
@@ -260,6 +259,9 @@ public partial class HomeView : UserControl
         ShowTopic(null);
         Dispatcher.BeginInvoke(() => _openedTile?.Focus(), DispatcherPriority.Loaded);
     }
+
+    private void TwoColumns_SizeChanged(object sender, SizeChangedEventArgs e) =>
+        ((UniformGrid)sender).Columns = e.NewSize.Width < 640 ? 1 : 2;
 
     /// <summary>As many tiles per row as fit, at least two.</summary>
     private void TopicsGrid_SizeChanged(object sender, SizeChangedEventArgs e) =>

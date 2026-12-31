@@ -15,7 +15,14 @@ public static class UpdateChecker
     public const string ReleasesPage = $"https://github.com/{Repo}/releases";
     private const string LatestApi = $"https://api.github.com/repos/{Repo}/releases/latest";
 
-    public static readonly TimeSpan CheckInterval = TimeSpan.FromDays(1);
+    /// <summary>How often to check while the app stays open. It also checks every time it starts.</summary>
+    public static readonly TimeSpan CheckInterval = TimeSpan.FromHours(6);
+
+    /// <summary>
+    /// Last answer from GitHub since the app started. Not saved: a release that came out just after yesterday's check,
+    /// or a banner that was never answered, must show up the next time the app opens.
+    /// </summary>
+    public static DateTime? LastCheck { get; private set; }
 
     public sealed record UpdateInfo(Version Version, string Tag, string PageUrl, string? DownloadUrl, long Size);
 
@@ -78,15 +85,35 @@ public static class UpdateChecker
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         using var response = await http.SendAsync(request, ct);
         if (response.StatusCode == System.Net.HttpStatusCode.NotFound) return null;
-        response.EnsureSuccessStatusCode();
-        var info = ParseRelease(await response.Content.ReadAsStringAsync(ct));
-        AppSettings.Current.LastUpdateCheck = DateTime.Now;
-        AppSettings.Current.Save();
+        // GitHub allows 60 API requests an hour per internet address, which an office can use up. The web page has no such limit.
+        bool limited = response.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests;
+        if (!limited) response.EnsureSuccessStatusCode();
+        var info = limited ? await CheckWebPageAsync(ct) : ParseRelease(await response.Content.ReadAsStringAsync(ct));
+        LastCheck = DateTime.Now;
         return info;
     }
 
-    public static bool CheckIsDue(AppSettings s, DateTime now) =>
-        s.CheckForUpdates && (s.LastUpdateCheck is not { } last || now - last >= CheckInterval || last > now);
+    /// <summary>github.com/…/releases/latest redirects to the newest release, so its address holds the version.</summary>
+    private static async Task<UpdateInfo?> CheckWebPageAsync(CancellationToken ct)
+    {
+        using var http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(20) };
+        using var response = await http.GetAsync($"{ReleasesPage}/latest", ct);
+        if (response.Headers.Location is not { } address) throw new HttpRequestException($"GitHub: {(int)response.StatusCode}");
+        return ParseReleaseAddress(address.ToString());
+    }
+
+    /// <summary>Reads the version from a release's web address. Returns null if it isn't one of this app's releases.</summary>
+    public static UpdateInfo? ParseReleaseAddress(string address)
+    {
+        const string start = $"{ReleasesPage}/tag/";
+        if (!address.StartsWith(start, StringComparison.OrdinalIgnoreCase)) return null;
+        var tag = address[start.Length..];
+        return ParseTag(tag) is { } version ? new UpdateInfo(version, tag, address, $"{ReleasesPage}/download/{tag}/{AssetName}", 0) : null;
+    }
+
+    /// <param name="lastCheck">Null when the app has not checked since it started.</param>
+    public static bool CheckIsDue(bool enabled, DateTime? lastCheck, DateTime now) =>
+        enabled && (lastCheck is not { } last || now - last >= CheckInterval || last > now);
 
     /// <summary>Downloads the release exe to a temp folder and checks it is a newer PC Health Tool.</summary>
     public static async Task<string> DownloadAsync(UpdateInfo info, IProgress<double>? progress, CancellationToken ct = default)

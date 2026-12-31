@@ -163,7 +163,7 @@ Everything is in `%LOCALAPPDATA%\PcHealthTool\`. HTML reports go to your Documen
 
 <br>
 
-Automatic checks are off by default. Turn on **Settings → App → Check for updates automatically** to ask GitHub once a day for a new release, or click **Check now** to check once. Nothing about your PC is sent.
+Automatic checks are off by default. Turn on **Settings → App → Check for updates automatically** to ask GitHub for a new release each time the app opens and every 6 hours while it runs, or click **Check now** to check once. Nothing about your PC is sent.
 
 When a new version is out, click **Download & update** in the banner. The app replaces itself and reopens, keeping your settings and history. You can also run a newer exe and click **Update installed app**.
 

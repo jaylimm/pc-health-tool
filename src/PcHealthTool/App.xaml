@@ -218,6 +218,7 @@
             <Setter Property="MinHeight" Value="32" />
             <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
             <Setter Property="MaxDropDownHeight" Value="360" />
+            <Setter Property="ScrollViewer.CanContentScroll" Value="False" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Margin" Value="0,0,12,0" />
             <Setter Property="Template">
@@ -253,7 +254,7 @@
                                         CornerRadius="8" Margin="0,4,0,0" Padding="4"
                                         MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
                                         MaxHeight="{TemplateBinding MaxDropDownHeight}">
-                                    <ScrollViewer SnapsToDevicePixels="True">
+                                    <ScrollViewer SnapsToDevicePixels="True" CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}">
                                         <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained" />
                                     </ScrollViewer>
                                 </Border>
